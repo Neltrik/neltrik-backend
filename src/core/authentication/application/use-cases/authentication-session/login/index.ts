@@ -39,7 +39,7 @@ export class LoginUseCase {
             throw new InvalidCredentialsError();
         }
         const identityUser = await this.userApi.getUserById(account.userId);
-        const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
+        // const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
         const refreshToken = this.tokenProvider.generateRefreshToken();
         const refreshTokenHash = this.sha256Hasher.hash(refreshToken);
         const now = new Date();
@@ -60,7 +60,8 @@ export class LoginUseCase {
         const accessToken = await this.tokenProvider.generateAccessToken({
             userId: account.userId,
             email: account.email,
-            roleCode: role.code,
+            roleCode: "",
+            // roleCode: role.code,
             tenantId: identityUser.tenantId,
             sessionId: session.id,
         });

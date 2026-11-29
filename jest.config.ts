@@ -14,7 +14,7 @@ const config: Config = {
     },
     moduleFileExtensions: ["ts", "js", "json"],
     coverageDirectory: "coverage",
-    coveragePathIgnorePatterns: ["/node_modules/", "/src/config/"],
+    coveragePathIgnorePatterns: ["/node_modules/", "/src/config/", "/test-doubles/"],
     clearMocks: true,
     setupFiles: ["<rootDir>/jest.setup.ts"],
     moduleNameMapper: {

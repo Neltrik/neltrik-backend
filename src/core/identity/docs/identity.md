@@ -149,6 +149,7 @@ users
 | `email`        | VARCHAR(255) | ❌   | —                   | UNIQUE      |
 | `tenant_id`    | UUID         | ❌   | —                   | FK          |
 | `status`       | ENUM         | ❌   | `ACTIVE`            |             |
+| `version`      | Int          | ❌   | `0`                 |             |
 | `created_at`   | TIMESTAMP    | ❌   | `NOW()`             |             |
 | `updated_at`   | TIMESTAMP    | ❌   | `NOW()`             |             |
 | `suspended_at` | TIMESTAMP    | ✅   | `NULL`              |             |

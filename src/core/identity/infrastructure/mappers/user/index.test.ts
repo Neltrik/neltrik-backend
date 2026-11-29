@@ -15,7 +15,6 @@ const createProps = (): UserState => {
         lastName: "Vargas",
         email: Email.create("omar@gmail.com"),
         tenantId: "tenant-id",
-        roleId: "role-id",
         status: RESOURCE_STATUS.ACTIVE,
         version: 0,
         createdAt,
@@ -34,9 +33,8 @@ describe("UserMapper", () => {
             lastName: user.lastName,
             email: user.email.value,
             tenantId: user.tenantId,
-            roleId: user.roleId,
             status: user.status,
-            version: 0,
+            version: user.version,
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
             suspendedAt: user.suspendedAt,
@@ -53,8 +51,8 @@ describe("UserMapper", () => {
         expect(user.lastName).toBe(persistence.lastName);
         expect(user.email.value).toBe(persistence.email);
         expect(user.tenantId).toBe(persistence.tenantId);
-        expect(user.roleId).toBe(persistence.roleId);
         expect(user.status).toBe(persistence.status);
+        expect(user.version).toBe(persistence.version);
         expect(user.createdAt).toEqual(persistence.createdAt);
         expect(user.updatedAt).toEqual(persistence.updatedAt);
         expect(user.suspendedAt).toBeNull();
@@ -72,5 +70,29 @@ describe("UserMapper", () => {
         const user = UserMapper.toDomain(persistence);
         expect(user.status).toBe(RESOURCE_STATUS.SUSPENDED);
         expect(user.suspendedAt).toEqual(suspendedAt);
+    });
+
+    it("should preserve version when mapping to domain", () => {
+        const props = createProps();
+        const persistence: PrismaUser = { ...props, email: props.email.value, version: 5 };
+        const user = UserMapper.toDomain(persistence);
+        expect(user.version).toBe(5);
+    });
+
+    it("should preserve all properties when mapping from domain to persistence and back", () => {
+        const props = createProps();
+        const user = User.restore(props);
+        const persistence = UserMapper.toPersistence(user);
+        const restoredUser = UserMapper.toDomain(persistence);
+        expect(restoredUser.id).toBe(user.id);
+        expect(restoredUser.firstName).toBe(user.firstName);
+        expect(restoredUser.lastName).toBe(user.lastName);
+        expect(restoredUser.email.value).toBe(user.email.value);
+        expect(restoredUser.tenantId).toBe(user.tenantId);
+        expect(restoredUser.status).toBe(user.status);
+        expect(restoredUser.version).toBe(user.version);
+        expect(restoredUser.createdAt).toEqual(user.createdAt);
+        expect(restoredUser.updatedAt).toEqual(user.updatedAt);
+        expect(restoredUser.suspendedAt).toBe(user.suspendedAt);
     });
 });

@@ -13,8 +13,8 @@ import type {
 export class UserApiImpl extends UserApi {
     constructor(
         private readonly deleteUserOhsUseCase: DeleteUserOhsUseCase,
-        private readonly registerUserOhsUseCase: RegisterUserOhsUseCase,
         private readonly getUserByIdOhsUseCase: GetUserByIdOhsUseCase,
+        private readonly registerUserOhsUseCase: RegisterUserOhsUseCase,
     ) {
         super();
     }

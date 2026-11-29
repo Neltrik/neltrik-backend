@@ -8,7 +8,6 @@ export type GetUserByIdOhsOutput = {
     lastName: string;
     email: Email;
     tenantId: string;
-    roleId: string;
     status: ResourceStatus;
     createdAt: Date;
     updatedAt: Date;

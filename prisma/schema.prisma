@@ -184,7 +184,6 @@ model User {
   lastName    String     @map("last_name") @db.VarChar(100)
   email       String     @unique @db.VarChar(255)
   tenantId    String     @map("tenant_id") @db.Uuid
-  roleId      String     @map("role_id") @db.Uuid
   status      UserStatus @default(ACTIVE)
   version     Int        @default(0)
   createdAt   DateTime   @default(now()) @map("created_at")
@@ -197,7 +196,6 @@ model User {
   memberships   Membership[]
 
   @@index([tenantId])
-  @@index([roleId])
   @@index([status])
   @@map("users")
 }

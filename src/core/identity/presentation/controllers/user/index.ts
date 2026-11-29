@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch } from "@nestjs/common";
+import { Controller, Get, Param, Patch } from "@nestjs/common";
 import {
     ApiBadRequestResponse,
     ApiForbiddenResponse,
@@ -19,82 +19,19 @@ import { Permissions } from "@/shared/authorization";
 import { ApiContract, Response, RESPONSE_CODES } from "@/shared/http";
 import { ZodValidationPipe } from "@/shared/zod";
 
-import {
-    ChangeRoleUserInput,
-    ChangeRoleUserUseCase,
-    GetUsersUseCase,
-    ReactivateUserUseCase,
-    SuspendUserUseCase,
-} from "../../../application/use-cases";
-import {
-    ChangeRoleUserRequestDto,
-    GetUsersResultDto,
-    ReactivateUserParamsDto,
-    SuspendUserParamsDto,
-    UpdateUserParamsDto,
-    UpdateUserResultDto,
-} from "../../dto/user";
+import { ListUsersUseCase, ReactivateUserUseCase, SuspendUserUseCase } from "../../../application/use-cases";
+import { GetUsersResultDto, ReactivateUserParamsDto, SuspendUserParamsDto } from "../../dto/user";
 import { USER_MESSAGES } from "../../messages";
-import {
-    changeRoleUserParamsSchema,
-    changeRoleUserSchema,
-    reactivateUserParamsSchema,
-    suspendUserParamsSchema,
-} from "../../schemas";
+import { reactivateUserParamsSchema, suspendUserParamsSchema } from "../../schemas";
 
 @ApiTags("Users")
 @Controller()
 export class UserController {
     constructor(
-        private readonly changeRoleUserUseCase: ChangeRoleUserUseCase,
-        private readonly getUsersUseCase: GetUsersUseCase,
+        private readonly listUsersUseCase: ListUsersUseCase,
         private readonly reactivateUserUseCase: ReactivateUserUseCase,
         private readonly suspendUserUseCase: SuspendUserUseCase,
     ) {}
-
-    @ApiOperation({
-        summary: "Update user",
-        description: "Updates a user.",
-    })
-    @ApiContract(UpdateUserResultDto)
-    @ApiOkResponse({
-        description: "Resource updated.",
-    })
-    @ApiBadRequestResponse({
-        description: "Validation failed.",
-    })
-    @ApiUnauthorizedResponse({
-        description: "Unauthorized.",
-    })
-    @ApiForbiddenResponse({
-        description: "Forbidden.",
-    })
-    @ApiNotFoundResponse({
-        description: "User not found.",
-    })
-    @ApiInternalServerErrorResponse({
-        description: "Internal server error.",
-    })
-    @Response({
-        code: RESPONSE_CODES.RESOURCE_UPDATED,
-        message: USER_MESSAGES.UPDATED,
-    })
-    @Throttle({ default: { limit: 20, ttl: 900000 } })
-    @Permissions("USER_UPDATE")
-    @Patch("users/:id")
-    public async changeRole(
-        @Param(new ZodValidationPipe(changeRoleUserParamsSchema))
-        params: UpdateUserParamsDto,
-        @Body(new ZodValidationPipe(changeRoleUserSchema))
-        body: ChangeRoleUserRequestDto,
-    ): Promise<UpdateUserResultDto> {
-        const input: ChangeRoleUserInput = {
-            id: params.id,
-            roleId: body.roleId,
-        };
-        const user = await this.changeRoleUserUseCase.execute(input);
-        return { id: user.id };
-    }
 
     @ApiOperation({
         summary: "List users",
@@ -120,13 +57,12 @@ export class UserController {
     @Permissions("USER_LIST")
     @Get("users")
     public async list(): Promise<GetUsersResultDto[]> {
-        const users = await this.getUsersUseCase.execute();
+        const users = await this.listUsersUseCase.execute();
         return users.map((user) => ({
             id: user.id,
             firstName: user.firstName,
             lastName: user.lastName,
             email: user.email.value,
-            role: { id: user.role.id, code: user.role.code, scope: user.role.scope },
             status: user.status,
         }));
     }

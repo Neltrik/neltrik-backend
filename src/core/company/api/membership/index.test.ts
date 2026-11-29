@@ -1,5 +1,6 @@
 import { CreateMembershipOhsUseCaseSpy } from "../../test-doubles";
 import { MembershipApiImpl } from "./impl";
+import { MembershipResultDto } from "./result.dto";
 
 const input = { tenantId: "tenant-id", userId: "user-id", companyId: "company-id", roleId: "role-id" };
 
@@ -25,6 +26,22 @@ describe("MembershipApiImpl", () => {
             await expect(membershipApi.create(input)).rejects.toThrow("Failed to create membership");
             expect(createMembershipOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(createMembershipOhsUseCase.execute).toHaveBeenCalledWith(input);
+        });
+    });
+
+    describe("MembershipResultDto", () => {
+        it("should create a DTO with the expected properties", () => {
+            const dto = new MembershipResultDto();
+            dto.tenantId = "tenant-id";
+            dto.userId = "user-id";
+            dto.companyId = "company-id";
+            dto.roleId = "role-id";
+            expect(dto).toEqual({
+                tenantId: "tenant-id",
+                userId: "user-id",
+                companyId: "company-id",
+                roleId: "role-id",
+            });
         });
     });
 });

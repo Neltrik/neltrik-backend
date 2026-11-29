@@ -50,12 +50,13 @@ export class RefreshTokenUseCase {
             throw new AuthenticationAccountNotFoundError();
         }
         const identityUser = await this.userApi.getUserById(account.userId);
-        const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
+        // const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
         const accessToken = await this.tokenProvider.generateAccessToken({
             userId: account.userId,
             email: account.email,
             tenantId: identityUser.tenantId,
-            roleCode: role.code,
+            roleCode: "",
+            // roleCode: role.code,
             sessionId: session.id,
         });
         const newRefreshToken = this.tokenProvider.generateRefreshToken();

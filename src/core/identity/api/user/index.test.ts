@@ -1,16 +1,18 @@
+import { RESOURCE_STATUS } from "@/types/index";
+
 import { DeleteUserOhsUseCaseSpy, GetUserByIdOhsUseCaseSpy, RegisterUserOhsUseCaseSpy } from "../../test-doubles";
 import { UserApiImpl } from "./index";
 import { DeleteUserResultDto, GetUserRequestDto, RegisterUserRequestDto, RegisterUserResultDto } from "./result.dto";
 
-const makeSut = () => {
-    const deleteUserOhsUseCase = new DeleteUserOhsUseCaseSpy();
-    const registerUserOhsUseCase = new RegisterUserOhsUseCaseSpy();
-    const getUserByIdOhsUseCase = new GetUserByIdOhsUseCaseSpy();
-    const userApi = new UserApiImpl(deleteUserOhsUseCase, registerUserOhsUseCase, getUserByIdOhsUseCase);
-    return { userApi, deleteUserOhsUseCase, registerUserOhsUseCase, getUserByIdOhsUseCase };
-};
-
 describe("UserApiImpl", () => {
+    const makeSut = () => {
+        const deleteUserOhsUseCase = new DeleteUserOhsUseCaseSpy();
+        const getUserByIdOhsUseCase = new GetUserByIdOhsUseCaseSpy();
+        const registerUserOhsUseCase = new RegisterUserOhsUseCaseSpy();
+        const userApi = new UserApiImpl(deleteUserOhsUseCase, getUserByIdOhsUseCase, registerUserOhsUseCase);
+        return { userApi, deleteUserOhsUseCase, getUserByIdOhsUseCase, registerUserOhsUseCase };
+    };
+
     describe("create", () => {
         it("should register a user successfully", async () => {
             const { userApi, registerUserOhsUseCase } = makeSut();
@@ -83,12 +85,18 @@ describe("UserApiImpl", () => {
     describe("getUserById", () => {
         it("should get a user successfully and map the email value", async () => {
             const { userApi, getUserByIdOhsUseCase } = makeSut();
+            const createdAt = new Date("2026-01-01T00:00:00.000Z");
+            const updatedAt = new Date("2026-01-02T00:00:00.000Z");
             const user = {
                 id: "user-id",
                 firstName: "John",
                 lastName: "Doe",
                 email: { value: "john.doe@example.com" },
                 tenantId: "tenant-id",
+                status: RESOURCE_STATUS.ACTIVE,
+                suspendedAt: null,
+                createdAt,
+                updatedAt,
             };
             getUserByIdOhsUseCase.execute.mockResolvedValue(user);
             const result = await userApi.getUserById("user-id");
@@ -100,6 +108,10 @@ describe("UserApiImpl", () => {
                 lastName: "Doe",
                 email: "john.doe@example.com",
                 tenantId: "tenant-id",
+                status: RESOURCE_STATUS.ACTIVE,
+                suspendedAt: null,
+                createdAt,
+                updatedAt,
             });
         });
 
@@ -146,7 +158,7 @@ describe("UserApiImpl", () => {
             dto.lastName = "Doe";
             dto.email = "john.doe@example.com";
             dto.tenantId = "tenant-id";
-            dto.status = "ACTIVE";
+            dto.status = RESOURCE_STATUS.ACTIVE;
             dto.createdAt = new Date("2026-01-01T00:00:00.000Z");
             dto.updatedAt = new Date("2026-01-02T00:00:00.000Z");
             dto.suspendedAt = null;
@@ -156,7 +168,7 @@ describe("UserApiImpl", () => {
                 lastName: "Doe",
                 email: "john.doe@example.com",
                 tenantId: "tenant-id",
-                status: "ACTIVE",
+                status: RESOURCE_STATUS.ACTIVE,
                 createdAt: new Date("2026-01-01T00:00:00.000Z"),
                 updatedAt: new Date("2026-01-02T00:00:00.000Z"),
                 suspendedAt: null,

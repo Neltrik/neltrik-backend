@@ -29,15 +29,9 @@ const refreshTokenExpiration = new Date(Date.now() + 24 * 60 * 60 * 1000);
 describe("LoginUseCase", () => {
     const makeSut = () => {
         const authorizationRoleApi = new AuthorizationRoleApiSpy();
-        authorizationRoleApi.getRoleById.mockResolvedValue({
-            id: "role-id",
-            code: "USER",
-            scope: "PLATFORM",
-        });
         const userApi = new UserApiSpy();
         userApi.getUserById.mockResolvedValue({
             id: "user-id",
-            roleId: "role-id",
             tenantId: "tenant-id",
             createdAt: new Date(),
             email: "john@company.com",
@@ -72,9 +66,7 @@ describe("LoginUseCase", () => {
         tokenProvider.calculateRefreshTokenExpiration.mockReturnValue(refreshTokenExpiration);
         const csrfTokenProvider = new CsrfTokenProviderSpy();
         csrfTokenProvider.generate.mockReturnValue("csrf-token");
-        const idGenerator = {
-            generate: jest.fn().mockReturnValue("session-id"),
-        } satisfies IdGenerator;
+        const idGenerator = { generate: jest.fn().mockReturnValue("session-id") } satisfies IdGenerator;
         const useCase = new LoginUseCase(
             authorizationRoleApi,
             userApi,
@@ -116,11 +108,10 @@ describe("LoginUseCase", () => {
                 { password: "Password123" },
             );
             expect(sut.userApi.getUserById).toHaveBeenCalledWith("user-id");
-            expect(sut.authorizationRoleApi.getRoleById).toHaveBeenCalledWith("role-id");
             expect(sut.tokenProvider.generateAccessToken).toHaveBeenCalledWith({
                 userId: "user-id",
                 email: "john@company.com",
-                roleCode: "USER",
+                roleCode: "",
                 tenantId: "tenant-id",
                 sessionId: "session-id",
             });
@@ -183,16 +174,7 @@ describe("LoginUseCase", () => {
             const sut = makeSut();
             sut.userApi.getUserById.mockRejectedValue(new Error("User lookup failed"));
             await expect(sut.useCase.execute(makeInput())).rejects.toThrow("User lookup failed");
-            expect(sut.authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
             expect(sut.sessionRepository.create).not.toHaveBeenCalled();
-        });
-
-        it("should propagate role lookup errors", async () => {
-            const sut = makeSut();
-            sut.authorizationRoleApi.getRoleById.mockRejectedValue(new Error("Role lookup failed"));
-            await expect(sut.useCase.execute(makeInput())).rejects.toThrow("Role lookup failed");
-            expect(sut.sessionRepository.create).not.toHaveBeenCalled();
-            expect(sut.tokenProvider.generateAccessToken).not.toHaveBeenCalled();
         });
 
         it("should propagate access token generation errors", async () => {

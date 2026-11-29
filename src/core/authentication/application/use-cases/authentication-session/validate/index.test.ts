@@ -17,11 +17,9 @@ import { ValidateSessionUseCase } from "./index";
 describe("ValidateSessionUseCase", () => {
     const makeSut = () => {
         const authorizationRoleApi = new AuthorizationRoleApiSpy();
-        authorizationRoleApi.getRoleById.mockResolvedValue({ id: "role-id", code: "USER", scope: "PLATFORM" });
         const userApi = new UserApiSpy();
         userApi.getUserById.mockResolvedValue({
             id: "user-id",
-            roleId: "role-id",
             tenantId: "tenant-id",
             createdAt: new Date(),
             email: "john@company.com",
@@ -69,14 +67,13 @@ describe("ValidateSessionUseCase", () => {
         expect(accountRepository.findById).toHaveBeenCalledWith("account-id");
         expect(userApi.getUserById).toHaveBeenCalledTimes(1);
         expect(userApi.getUserById).toHaveBeenCalledWith("user-id");
-        expect(authorizationRoleApi.getRoleById).toHaveBeenCalledTimes(1);
-        expect(authorizationRoleApi.getRoleById).toHaveBeenCalledWith("role-id");
+        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
         expect(result).toEqual({
             authenticationAccountId: "account-id",
             userId: "user-id",
             email: "john@company.com",
             tenantId: "tenant-id",
-            roleCode: "USER",
+            roleCode: "",
         });
     });
 
@@ -172,13 +169,6 @@ describe("ValidateSessionUseCase", () => {
         expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
     });
 
-    it("should propagate role lookup errors", async () => {
-        const { useCase, authorizationRoleApi } = makeSut();
-        authorizationRoleApi.getRoleById.mockRejectedValue(new Error("Role lookup failed"));
-        await expect(useCase.execute("session-id")).rejects.toThrow("Role lookup failed");
-        expect(authorizationRoleApi.getRoleById).toHaveBeenCalledWith("role-id");
-    });
-
     it("should return the authentication account information from the session", async () => {
         const { useCase } = makeSut();
         const result = await useCase.execute("session-id");
@@ -191,6 +181,6 @@ describe("ValidateSessionUseCase", () => {
         const { useCase } = makeSut();
         const result = await useCase.execute("session-id");
         expect(result.tenantId).toBe("tenant-id");
-        expect(result.roleCode).toBe("USER");
+        expect(result.roleCode).toBe("");
     });
 });

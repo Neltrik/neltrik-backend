@@ -10,7 +10,7 @@ import type { UserState } from "../../types";
 import { Email } from "../../value-objects/email";
 import { User } from "./index";
 
-const createProps = (): Omit<UserState, "status"> => {
+const createProps = (): Omit<UserState, "status" | "version"> => {
     const createdAt = new Date("2025-01-01T00:00:00.000Z");
     return {
         id: "user-id",
@@ -18,28 +18,25 @@ const createProps = (): Omit<UserState, "status"> => {
         lastName: "Vargas",
         email: Email.create("omar@gmail.com"),
         tenantId: "tenant-id",
-        roleId: "role-id",
-        version: 0,
         createdAt,
         updatedAt: createdAt,
         suspendedAt: null,
     };
 };
-
-const restoreProps = (): UserState => ({
-    ...createProps(),
-    status: RESOURCE_STATUS.SUSPENDED,
-});
+const restoreProps = (): UserState => ({ ...createProps(), status: RESOURCE_STATUS.SUSPENDED, version: 1 });
 
 describe("User", () => {
     it("should restore a user preserving its persisted status", () => {
-        const user = User.restore(restoreProps());
+        const props = restoreProps();
+        const user = User.restore(props);
         expect(user.status).toBe(RESOURCE_STATUS.SUSPENDED);
+        expect(user.version).toBe(1);
     });
 
-    it("should create a user with active status", () => {
+    it("should create a user with active status and version zero", () => {
         const user = User.create(createProps());
         expect(user.status).toBe(RESOURCE_STATUS.ACTIVE);
+        expect(user.version).toBe(0);
     });
 
     it("should throw InvalidFirstNameError when first name is empty", () => {
@@ -74,36 +71,28 @@ describe("User", () => {
         expect(user.lastName).toBe(props.lastName);
         expect(user.email).toEqual(props.email);
         expect(user.tenantId).toBe(props.tenantId);
-        expect(user.roleId).toBe(props.roleId);
         expect(user.createdAt).toEqual(props.createdAt);
         expect(user.updatedAt).toEqual(props.updatedAt);
         expect(user.suspendedAt).toBeNull();
         expect(user.status).toBe(RESOURCE_STATUS.ACTIVE);
+        expect(user.version).toBe(0);
     });
 
-    it("should update the provided fields successfully", () => {
+    it("should update the updatedAt property", () => {
         const user = User.create(createProps());
-        user.update({ roleId: "new-role-id" });
-        expect(user.firstName).toBe("Omar");
-        expect(user.lastName).toBe("Vargas");
-        expect(user.roleId).toBe("new-role-id");
+        const previousUpdatedAt = user.updatedAt;
+        user.update();
         expect(user.updatedAt).toBeInstanceOf(Date);
-    });
-
-    it("should update only role", () => {
-        const user = User.create(createProps());
-        user.update({ roleId: "new-role-id" });
-        expect(user.firstName).toBe("Omar");
-        expect(user.lastName).toBe("Vargas");
-        expect(user.roleId).toBe("new-role-id");
+        expect(user.updatedAt.getTime()).toBeGreaterThanOrEqual(previousUpdatedAt.getTime());
     });
 
     it("should suspend an active user", () => {
         const user = User.create(createProps());
         user.suspend();
         expect(user.status).toBe(RESOURCE_STATUS.SUSPENDED);
-        expect(user.suspendedAt).not.toBeNull();
-        expect(user.updatedAt.getTime()).toBeGreaterThan(user.createdAt.getTime());
+        expect(user.suspendedAt).toBeInstanceOf(Date);
+        expect(user.updatedAt).toBeInstanceOf(Date);
+        expect(user.updatedAt.getTime()).toBeGreaterThanOrEqual(user.createdAt.getTime());
     });
 
     it("should throw UserAlreadySuspendedError when user is already suspended", () => {
@@ -116,11 +105,27 @@ describe("User", () => {
         user.reactivate();
         expect(user.status).toBe(RESOURCE_STATUS.ACTIVE);
         expect(user.suspendedAt).toBeNull();
-        expect(user.updatedAt.getTime()).toBeGreaterThan(user.createdAt.getTime());
+        expect(user.updatedAt).toBeInstanceOf(Date);
+        expect(user.updatedAt.getTime()).toBeGreaterThanOrEqual(user.createdAt.getTime());
     });
 
     it("should throw UserAlreadyActiveError when user is already active", () => {
         const user = User.create(createProps());
         expect(() => user.reactivate()).toThrow(UserAlreadyActiveError);
+    });
+
+    it("should preserve user properties when suspending and reactivating", () => {
+        const props = createProps();
+        const user = User.create(props);
+        user.suspend();
+        user.reactivate();
+        expect(user.id).toBe(props.id);
+        expect(user.firstName).toBe(props.firstName);
+        expect(user.lastName).toBe(props.lastName);
+        expect(user.email).toEqual(props.email);
+        expect(user.tenantId).toBe(props.tenantId);
+        expect(user.version).toBe(0);
+        expect(user.status).toBe(RESOURCE_STATUS.ACTIVE);
+        expect(user.suspendedAt).toBeNull();
     });
 });

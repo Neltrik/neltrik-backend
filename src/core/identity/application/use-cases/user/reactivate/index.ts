@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
-import { UserNotFoundError } from "../../../domain/errors";
-import { UserRepository } from "../../../domain/interfaces";
+import { UserNotFoundError } from "../../../../domain/errors";
+import { UserRepository } from "../../../../domain/interfaces";
 
 @Injectable()
 export class ReactivateUserUseCase {

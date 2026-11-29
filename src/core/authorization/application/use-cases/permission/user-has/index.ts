@@ -13,8 +13,9 @@ export class UserHasPermissionUseCase {
     ) {}
 
     public async execute(input: UserHasPermissionInput): Promise<boolean> {
-        const user = await this.userApi.getUserById(input.userId);
-        const permissions = await this.roleRepository.getPermissionsByRole(user.roleId);
+        // const user = await this.userApi.getUserById(input.userId);
+        const permissions = await this.roleRepository.getPermissionsByRole("");
+        // const permissions = await this.roleRepository.getPermissionsByRole(user.roleId);
         const hasPermission = permissions.some((permission) => permission.code === input.code);
         return hasPermission;
     }

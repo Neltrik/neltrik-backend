@@ -1,5 +1,6 @@
 import { CreateCompanyOhsUseCaseSpy, DeleteCompanyOhsUseCaseSpy } from "../../test-doubles";
 import { CompanyApiImpl } from "./impl";
+import { CreateCompanyResponseDto, CreateCompanyResultDto } from "./result.dto";
 
 describe("CompanyApiImpl", () => {
     const makeSut = () => {
@@ -46,6 +47,24 @@ describe("CompanyApiImpl", () => {
             await expect(companyApi.delete(id)).rejects.toThrow("Failed to delete company");
             expect(deleteCompanyOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(deleteCompanyOhsUseCase.execute).toHaveBeenCalledWith(id);
+        });
+    });
+
+    describe("CreateCompanyResultDto", () => {
+        it("should create a DTO with the expected properties", () => {
+            const dto = new CreateCompanyResultDto();
+            dto.tenantId = "tenant-id";
+            dto.name = "Acme Corporation";
+            dto.slug = "acme-corporation";
+            expect(dto).toEqual({ tenantId: "tenant-id", name: "Acme Corporation", slug: "acme-corporation" });
+        });
+    });
+
+    describe("CreateCompanyResponseDto", () => {
+        it("should create a DTO with the expected properties", () => {
+            const dto = new CreateCompanyResponseDto();
+            dto.id = "company-id";
+            expect(dto).toEqual({ id: "company-id" });
         });
     });
 });

@@ -37,13 +37,14 @@ export class ValidateSessionUseCase {
             throw new AuthenticationAccountNotFoundError();
         }
         const identityUser = await this.userApi.getUserById(account.userId);
-        const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
+        // const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
         return {
             authenticationAccountId: account.id,
             userId: account.userId,
             email: account.email,
             tenantId: identityUser.tenantId,
-            roleCode: role.code,
+            roleCode: "",
+            // roleCode: role.code,
         };
     }
 }

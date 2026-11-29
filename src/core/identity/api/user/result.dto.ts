@@ -21,7 +21,6 @@ export class GetUserRequestDto {
     lastName!: string;
     email!: string;
     tenantId!: string;
-    roleId!: string;
     status!: ResourceStatus;
     createdAt!: Date;
     updatedAt!: Date;

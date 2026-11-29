@@ -15,7 +15,6 @@ export class GetUserByIdOhsUseCase {
         }
         return {
             id: user.id,
-            roleId: user.roleId,
             firstName: user.firstName,
             lastName: user.lastName,
             email: user.email,

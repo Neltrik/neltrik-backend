@@ -1,6 +1,6 @@
 import { type ResourceStatus } from "@/types/index";
 
-import { type Email } from "../../../../domain/value-objects";
+import { type Email } from "../../../../../domain/value-objects";
 
 export type GetUsersOutput = {
     id: string;
@@ -8,11 +8,6 @@ export type GetUsersOutput = {
     lastName: string;
     email: Email;
     tenantId: string;
-    role: {
-        id: string;
-        code: string;
-        scope: string;
-    };
     status: ResourceStatus;
     suspendedAt: Date | null;
     createdAt: Date;

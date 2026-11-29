@@ -12,8 +12,8 @@ import { RegisterUserOhsOutput } from "./output";
 @Injectable()
 export class RegisterUserOhsUseCase {
     constructor(
-        private readonly userRepository: UserRepository,
         private readonly idGenerator: IdGenerator,
+        private readonly userRepository: UserRepository,
     ) {}
 
     public async execute(input: RegisterUserOhsInput): Promise<RegisterUserOhsOutput> {
@@ -29,7 +29,6 @@ export class RegisterUserOhsUseCase {
             lastName: input.lastName,
             email,
             tenantId: input.tenantId,
-            roleId: "",
             createdAt: now,
             updatedAt: now,
             suspendedAt: null,

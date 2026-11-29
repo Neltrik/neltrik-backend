@@ -1,6 +1,8 @@
 import type { IdGenerator } from "@/shared/id-generator";
+import { RESOURCE_STATUS } from "@/types/index";
 
 import { EmailAlreadyExistsError } from "../../../../domain/errors";
+import { Email } from "../../../../domain/value-objects";
 import { UserRepositorySpy } from "../../../../test-doubles";
 import { RegisterUserOhsUseCase } from "./index";
 import type { RegisterUserOhsInput } from "./input";
@@ -19,7 +21,7 @@ describe("RegisterUserOhsUseCase", () => {
         userRepository.existsByEmail.mockResolvedValue(false);
         const generateMock = jest.fn().mockReturnValue("user-id");
         const idGenerator = { generate: generateMock } satisfies IdGenerator;
-        const useCase = new RegisterUserOhsUseCase(userRepository, idGenerator);
+        const useCase = new RegisterUserOhsUseCase(idGenerator, userRepository);
         return { useCase, userRepository, generateMock };
     };
 
@@ -31,15 +33,19 @@ describe("RegisterUserOhsUseCase", () => {
             expect(result).toEqual({ id: "user-id" });
             expect(generateMock).toHaveBeenCalledTimes(1);
             expect(userRepository.existsByEmail).toHaveBeenCalledTimes(1);
+            expect(userRepository.existsByEmail).toHaveBeenCalledWith(Email.create(input.email));
             expect(userRepository.create).toHaveBeenCalledTimes(1);
-            expect(userRepository.create).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    id: "user-id",
-                    firstName: input.firstName,
-                    lastName: input.lastName,
-                    tenantId: input.tenantId,
-                }),
-            );
+            const createdUser = userRepository.create.mock.calls[0]![0];
+            expect(createdUser.id).toBe("user-id");
+            expect(createdUser.firstName).toBe(input.firstName);
+            expect(createdUser.lastName).toBe(input.lastName);
+            expect(createdUser.email.value).toBe(input.email);
+            expect(createdUser.tenantId).toBe(input.tenantId);
+            expect(createdUser.status).toBe(RESOURCE_STATUS.ACTIVE);
+            expect(createdUser.version).toBe(0);
+            expect(createdUser.suspendedAt).toBeNull();
+            expect(createdUser.createdAt).toBeInstanceOf(Date);
+            expect(createdUser.updatedAt).toEqual(createdUser.createdAt);
         });
 
         it("should throw EmailAlreadyExistsError when email already exists", async () => {

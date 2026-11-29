@@ -26,8 +26,7 @@ export class User {
         return new User(props);
     }
 
-    public update(props: { roleId: string }): void {
-        this.props.roleId = props.roleId;
+    public update(): void {
         this.props.updatedAt = new Date();
     }
 
@@ -87,10 +86,6 @@ export class User {
 
     public get tenantId(): string {
         return this.props.tenantId;
-    }
-
-    public get roleId(): string {
-        return this.props.roleId;
     }
 
     public get status(): ResourceStatus {

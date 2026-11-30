@@ -75,6 +75,9 @@ Authorization
         └──────────┬──────────┘
                    │
                    ▼
+         Company (Membership)
+                   │
+                   ▼
               Identity (User)
                    │
                    ▼
@@ -88,7 +91,7 @@ El módulo **Authorization** no depende de ningún otro módulo del Core.
 
 Los módulos funcionales utilizarán **Authorization** para determinar qué acciones puede ejecutar un usuario dentro de la plataforma.
 
-El módulo **Identity** utilizará **Authorization** para asociar un Rol a cada usuario, sin administrar la lógica de autorización correspondiente.
+El módulo **Company** (a través de la entidad Membership) utilizará **Authorization** para asociar un Rol a cada usuario dentro del contexto de una **Company**, sin administrar la lógica de autorización correspondiente.
 
 # Paso 2 — Descubrir los conceptos del negocio
 
@@ -138,7 +141,7 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 | Permission              | ✅ Confirmada |
 | TenantRoleConfiguration | ✅ Confirmada |
 
-> **Nota:** La asignación de Roles a los usuarios no forma parte del dominio **Authorization**. Esta responsabilidad pertenece al dominio **Identity**, el cual utiliza el modelo de Roles definido por **Authorization**.
+> **Nota:** La asignación de Roles a los usuarios no forma parte del dominio **Authorization**. Esta responsabilidad pertenece al dominio **Company**, a través de la entidad **Membership**, la cual utiliza el modelo de Roles definido por **Authorization** para vincular usuarios con Companies y Roles específicos.
 
 > **Nota:** Los Tenants no crean Roles ni Permisos. Únicamente utilizan el catálogo oficial definido por **Neltrik** y pueden personalizar el nombre visible (`displayName`) de los Roles habilitados mediante la entidad **TenantRoleConfiguration**.
 
@@ -168,7 +171,7 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 ### Authorization
 
 - Los Tenants no pueden crear, modificar ni eliminar Roles o Permisos oficiales.
-- Un usuario únicamente puede tener un Rol asignado dentro de un mismo Tenant.
+- Un usuario puede tener múltiples Roles asignados a través de Memberships en diferentes Companies del mismo Tenant.
 - El conjunto de Permissions asociado a cada Role es definido exclusivamente por Neltrik.
 
 ### Role

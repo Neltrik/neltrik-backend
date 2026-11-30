@@ -10,15 +10,15 @@ Los Roles pertenecen exclusivamente al catálogo oficial de **Neltrik** y consti
 
 ### Role
 
-| Campo         | Descripción                                              |
-| ------------- | -------------------------------------------------------- |
-| `id`          | Identificador único del Rol.                             |
-| `code`        | Código único e inmutable del Rol dentro de Neltrik.      |
-| `displayName` | Nombre visible oficial del Rol definido por Neltrik.     |
-| `scope`       | Define el ámbito en el que el Role puede ser habilitado. |
-| `description` | Descripción funcional del Rol.                           |
-| `createdAt`   | Fecha de creación del Rol.                               |
-| `updatedAt`   | Fecha de la última actualización del Rol.                |
+| Campo                | Descripción                                              |
+| -------------------- | -------------------------------------------------------- |
+| `id`                 | Identificador único del Rol.                             |
+| `code`               | Código único e inmutable del Rol dentro de Neltrik.      |
+| `defaultDisplayName` | Nombre visible oficial del Rol definido por Neltrik.     |
+| `scope`              | Define el ámbito en el que el Role puede ser habilitado. |
+| `description`        | Descripción funcional del Rol.                           |
+| `createdAt`          | Fecha de creación del Rol.                               |
+| `updatedAt`          | Fecha de la última actualización del Rol.                |
 
 ---
 
@@ -51,7 +51,7 @@ Role
 - Las relaciones entre **Role** y **Permission** determinan las capacidades oficiales de cada Rol dentro de la plataforma.
 - Las relaciones entre **Role** y **TenantRoleConfiguration** permiten personalizar únicamente la representación visual del Rol para cada Tenant, sin modificar su identidad funcional ni su comportamiento.
 
-> **Nota:** La asignación de un **Role** a un **User** no forma parte de esta entidad. Esa responsabilidad pertenece al dominio **Identity**, el cual únicamente mantiene una referencia (`roleId`) al Rol asignado.
+> **Nota:** La asignación de un **Role** a un **User** no forma parte de esta entidad. Esa responsabilidad pertenece al dominio **Company** a través de la entidad **Membership**, la cual vincula un User con una **Company** y un Role específico.
 
 ## 3. Enums
 
@@ -63,8 +63,6 @@ Role
 | `TENANT`   | Role disponible para ser habilitado para los Tenants de la plataforma.                                                        |
 
 # 4. Reglas de negocio
-
-## 4.1 Creación
 
 ## 4.1 Creación
 

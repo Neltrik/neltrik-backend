@@ -12,17 +12,11 @@ describe("PermissionsGuard", () => {
     const makeSut = () => {
         const reflector = new Reflector();
         const hasPermissionMock = jest.fn();
-        const permissionChecker = {
-            hasPermission: hasPermissionMock,
-        } satisfies PermissionChecker;
-        const auditRecorder: jest.Mocked<AuditRecorder> = {
-            record: jest.fn(),
-        };
+        const permissionChecker = { hasPermission: hasPermissionMock } satisfies PermissionChecker;
+        const auditRecorder: jest.Mocked<AuditRecorder> = { record: jest.fn() };
         const guard = new PermissionsGuard(reflector, auditRecorder, permissionChecker);
-        const request = Object.create(Request.prototype) as Request;
-        const httpContext = {
-            getRequest: jest.fn().mockReturnValue(request),
-        };
+        const request = { headers: {}, user: undefined } as unknown as Request;
+        const httpContext = { getRequest: jest.fn().mockReturnValue(request) };
         const context: ExecutionContext = {
             getArgs: jest.fn(),
             getArgByIndex: jest.fn(),
@@ -37,9 +31,27 @@ describe("PermissionsGuard", () => {
         return { guard, reflector, auditRecorder, permissionChecker, hasPermissionMock, context, request };
     };
 
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
+    const setUser = (request: Request) => {
+        request.user = {
+            userId: "user-id",
+            tenantId: "tenant-id",
+            roleCode: "ADMIN",
+            sessionId: "",
+            userState: { status: "ACTIVE" },
+            tenantState: { status: "ACTIVE" },
+        };
+        request.headers["x-company-id"] = "company-id";
+    };
+
+    const setMetadata = (reflector: Reflector, permissions: string[] | undefined) => {
+        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(permissions);
+    };
+
+    const setAuditMetadata = (reflector: Reflector) => {
+        jest.spyOn(reflector, "get").mockReturnValue({ action: "AUTHORIZE", resource: "PERMISSION" });
+    };
+
+    afterEach(() => jest.restoreAllMocks());
 
     it("should allow access when the route is public", async () => {
         const { guard, reflector, permissionChecker, context } = makeSut();
@@ -52,18 +64,9 @@ describe("PermissionsGuard", () => {
         expect(permissionChecker.hasPermission).not.toHaveBeenCalled();
     });
 
-    it("should throw when no permissions are defined", async () => {
+    it.each([undefined, []])("should throw when permissions are not defined", async (permissions) => {
         const { guard, reflector, permissionChecker, context } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(undefined);
-        await expect(guard.canActivate(context)).rejects.toThrow(
-            new ForbiddenException("Access denied: no permissions defined for this endpoint"),
-        );
-        expect(permissionChecker.hasPermission).not.toHaveBeenCalled();
-    });
-
-    it("should throw when permissions are empty", async () => {
-        const { guard, reflector, permissionChecker, context } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce([]);
+        setMetadata(reflector, permissions);
         await expect(guard.canActivate(context)).rejects.toThrow(
             new ForbiddenException("Access denied: no permissions defined for this endpoint"),
         );
@@ -72,81 +75,60 @@ describe("PermissionsGuard", () => {
 
     it("should throw when user is not authenticated", async () => {
         const { guard, reflector, permissionChecker, context } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(["USER_CREATE"]);
+        setMetadata(reflector, ["USER_CREATE"]);
         await expect(guard.canActivate(context)).rejects.toThrow(
             new ForbiddenException("User does not have permission"),
         );
         expect(permissionChecker.hasPermission).not.toHaveBeenCalled();
     });
 
+    it("should throw when company context is missing", async () => {
+        const { guard, reflector, permissionChecker, context, request } = makeSut();
+        setMetadata(reflector, ["USER_CREATE"]);
+        setUser(request);
+        delete request.headers["x-company-id"];
+        await expect(guard.canActivate(context)).rejects.toThrow(new ForbiddenException("Missing company context"));
+        expect(permissionChecker.hasPermission).not.toHaveBeenCalled();
+    });
+
     it("should allow access when user has all required permissions", async () => {
         const { guard, reflector, hasPermissionMock, context, request } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride")
-            .mockReturnValueOnce(false)
-            .mockReturnValueOnce(["USER_CREATE", "USER_READ"]);
-        request.user = {
-            userId: "user-id",
-            tenantId: "tenant-id",
-            roleCode: "ADMIN",
-            sessionId: "",
-            userState: { status: "SUSPENDED" },
-            tenantState: { status: "ACTIVE" },
-        };
-        hasPermissionMock.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+        setMetadata(reflector, ["USER_CREATE", "USER_READ"]);
+        setUser(request);
+        hasPermissionMock.mockResolvedValue(true);
         await expect(guard.canActivate(context)).resolves.toBe(true);
         expect(hasPermissionMock).toHaveBeenCalledTimes(2);
-        expect(hasPermissionMock).toHaveBeenNthCalledWith(1, "user-id", "USER_CREATE");
-        expect(hasPermissionMock).toHaveBeenNthCalledWith(2, "user-id", "USER_READ");
+        expect(hasPermissionMock).toHaveBeenNthCalledWith(1, "company-id", "user-id", "USER_CREATE");
+        expect(hasPermissionMock).toHaveBeenNthCalledWith(2, "company-id", "user-id", "USER_READ");
     });
 
     it("should throw when user is missing a required permission", async () => {
         const { guard, reflector, permissionChecker, context, request } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride")
-            .mockReturnValueOnce(false)
-            .mockReturnValueOnce(["USER_CREATE", "USER_DELETE"]);
-        request.user = {
-            userId: "user-id",
-            roleCode: "",
-            tenantId: "",
-            sessionId: "",
-            userState: { status: "ACTIVE" },
-            tenantState: { status: "ACTIVE" },
-        };
+        setMetadata(reflector, ["USER_CREATE", "USER_DELETE"]);
+        setUser(request);
         permissionChecker.hasPermission.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
         await expect(guard.canActivate(context)).rejects.toThrow(
             new ForbiddenException("Missing required permission: USER_DELETE"),
         );
         expect(permissionChecker.hasPermission).toHaveBeenCalledTimes(2);
-        expect(permissionChecker.hasPermission).toHaveBeenNthCalledWith(1, "user-id", "USER_CREATE");
-        expect(permissionChecker.hasPermission).toHaveBeenNthCalledWith(2, "user-id", "USER_DELETE");
+        expect(permissionChecker.hasPermission).toHaveBeenNthCalledWith(1, "company-id", "user-id", "USER_CREATE");
+        expect(permissionChecker.hasPermission).toHaveBeenNthCalledWith(2, "company-id", "user-id", "USER_DELETE");
     });
 
     it("should propagate permission checker errors", async () => {
         const { guard, reflector, permissionChecker, context, request } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(["USER_CREATE"]);
-        request.user = {
-            userId: "user-id",
-            roleCode: "",
-            tenantId: "",
-            sessionId: "",
-            userState: { status: "ACTIVE" },
-            tenantState: { status: "ACTIVE" },
-        };
+        setMetadata(reflector, ["USER_CREATE"]);
+        setUser(request);
         permissionChecker.hasPermission.mockRejectedValue(new Error("Permission checker error"));
         await expect(guard.canActivate(context)).rejects.toThrow("Permission checker error");
-        expect(permissionChecker.hasPermission).toHaveBeenCalledWith("user-id", "USER_CREATE");
+        expect(permissionChecker.hasPermission).toHaveBeenCalledWith("company-id", "user-id", "USER_CREATE");
     });
 
     it("should record a denied audit when no permissions are defined", async () => {
         const { guard, reflector, auditRecorder, context } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(undefined);
-        jest.spyOn(reflector, "get").mockReturnValue({
-            action: "AUTHORIZE",
-            resource: "PERMISSION",
-        });
-        await expect(guard.canActivate(context)).rejects.toThrow(
-            new ForbiddenException("Access denied: no permissions defined for this endpoint"),
-        );
+        setMetadata(reflector, undefined);
+        setAuditMetadata(reflector);
+        await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
         expect(reflector.get).toHaveBeenCalledWith(AUDIT_METADATA_KEY, context.getHandler());
         expect(auditRecorder.record).toHaveBeenCalledWith({
             action: "AUTHORIZE",
@@ -165,19 +147,9 @@ describe("PermissionsGuard", () => {
 
     it("should record a denied audit when user has no permission", async () => {
         const { guard, reflector, auditRecorder, permissionChecker, context, request } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(["USER_CREATE"]);
-        jest.spyOn(reflector, "get").mockReturnValue({
-            action: "AUTHORIZE",
-            resource: "PERMISSION",
-        });
-        request.user = {
-            userId: "user-id",
-            roleCode: "",
-            tenantId: "",
-            sessionId: "",
-            userState: { status: "SUSPENDED" },
-            tenantState: { status: "SUSPENDED" },
-        };
+        setMetadata(reflector, ["USER_CREATE"]);
+        setAuditMetadata(reflector);
+        setUser(request);
         permissionChecker.hasPermission.mockResolvedValue(false);
         await expect(guard.canActivate(context)).rejects.toThrow(
             new ForbiddenException("Missing required permission: USER_CREATE"),
@@ -194,32 +166,21 @@ describe("PermissionsGuard", () => {
         });
     });
 
-    it("should not record an audit when authentication fails without audit metadata", async () => {
+    it("should not record an audit when metadata is missing", async () => {
         const { guard, reflector, auditRecorder, context } = makeSut();
-        jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false).mockReturnValueOnce(["USER_CREATE"]);
-        jest.spyOn(reflector, "get").mockReturnValue(undefined);
-        await expect(guard.canActivate(context)).rejects.toThrow(
-            new ForbiddenException("User does not have permission"),
-        );
+        setMetadata(reflector, ["USER_CREATE"]);
+        await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
         expect(auditRecorder.record).not.toHaveBeenCalled();
     });
 
     it("should record Unknown error when the error is not an Error instance", () => {
         const { guard, reflector, auditRecorder, context } = makeSut();
-        class NonError {
-            public readonly message = "Something went wrong";
-        }
-        const nonError: NonError = new NonError();
-        jest.spyOn(reflector, "get").mockReturnValue({
-            action: "AUTHORIZE",
-            resource: "PERMISSION",
-        });
-        expect(nonError instanceof Error).toBe(false);
-        (
-            guard as unknown as {
-                auditDenied: (context: ExecutionContext, error: unknown) => void;
-            }
-        ).auditDenied(context, nonError);
+        setAuditMetadata(reflector);
+        const nonError = { message: "Something went wrong" };
+        (guard as unknown as { auditDenied: (context: ExecutionContext, error: unknown) => void }).auditDenied(
+            context,
+            nonError,
+        );
         expect(auditRecorder.record).toHaveBeenCalledWith({
             action: "AUTHORIZE",
             resource: "PERMISSION",

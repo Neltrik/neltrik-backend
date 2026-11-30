@@ -1,6 +1,6 @@
-import { forwardRef, HttpStatus, Module, OnModuleInit } from "@nestjs/common";
+import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
-import { IdentityModule } from "@/core/identity/identity.module";
+import { CompanyModule } from "@/core/company/company.module";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { PermissionChecker } from "@/shared/authorization";
 import { DomainStatusRegistry } from "@/shared/http";
@@ -25,11 +25,11 @@ import {
     ListPermissionsUseCase,
     ListRolesUseCase,
     ListTenantRoleConfigurationUseCase,
+    MembershipHasPermissionUseCase,
     RemovePermissionsFromRoleUseCase,
     UpdatePermissionUseCase,
     UpdateRoleUseCase,
     UpdateTenantRoleConfigurationUseCase,
-    UserHasPermissionUseCase,
 } from "./application/use-cases";
 import {
     CanAssignRoleToTenantOhsUseCase,
@@ -81,11 +81,11 @@ import {
         ListPermissionsUseCase,
         ListRolesUseCase,
         ListTenantRoleConfigurationUseCase,
+        MembershipHasPermissionUseCase,
         RemovePermissionsFromRoleUseCase,
         UpdatePermissionUseCase,
         UpdateRoleUseCase,
         UpdateTenantRoleConfigurationUseCase,
-        UserHasPermissionUseCase,
         CanAssignRoleToTenantOhsUseCase,
         CanSuspendUserPolicyOhsUseCase,
         GetRoleOhsUseCase,
@@ -119,7 +119,7 @@ import {
             useClass: PermissionCheckerProvider,
         },
     ],
-    imports: [forwardRef(() => IdentityModule), TenantModule],
+    imports: [CompanyModule, TenantModule],
     exports: [AuthorizationRoleApi, AuthorizationPolicyApi, PermissionChecker],
 })
 export class AuthorizationModule implements OnModuleInit {

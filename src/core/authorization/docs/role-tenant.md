@@ -53,9 +53,9 @@ N ─────── N Tenant
 - Un mismo Role no puede estar habilitado más de una vez para el mismo Tenant.
 - La combinación roleId + tenantId identifica de forma única una habilitación.
 - La relación Role-Tenant es administrada exclusivamente por el Tenant de tipo **PLATFORM**.
-- La existencia de una habilitación Role-Tenant permite que posteriormente Identity valide si un Role puede ser asignado a un User dentro de un determinado Tenant.
+- La existencia de una habilitación Role-Tenant permite que posteriormente Company (a través de Membership) valide si un Role puede ser asignado a un User dentro de un determinado Tenant.
 
-> **Nota:** La asociación **Role-Tenant** pertenece al modelo de autorización de Neltrik. El módulo Authorization administra la disponibilidad de los Roles para cada Tenant, pero no administra los Tenants ni la asignación de Roles a los Users.
+> **Nota:** La asociación **Role-Tenant** pertenece al modelo de autorización de **Neltrik**. El módulo **Authorization** administra la disponibilidad de los Roles para cada **Tenant**, pero no administra los Tenants ni la asignación de Roles a los Users (que corresponde al módulo **Company** a través de **Membership**).
 
 > **Nota:** La relación **Role-Tenant** no modifica la identidad funcional ni las capacidades oficiales del Role. Estas permanecen determinadas por el catálogo de Roles y sus asociaciones con Permissions.
 
@@ -116,7 +116,7 @@ Las reglas relacionadas con los tipos de Roles, incluyendo su alcance (`scope`),
 - Una asociación solo puede existir mientras existan el `Role` y el `Tenant` correspondientes.
 - La asociación no modifica la identidad funcional del `Role`.
 - La asociación no modifica los `Permissions` asociados al `Role`.
-- Los Roles habilitados para un Tenant constituyen el conjunto de Roles que posteriormente puede utilizar Identity para asignar Roles a los Users de dicho Tenant.
+- Los Roles habilitados para un Tenant constituyen el conjunto de Roles que posteriormente puede utilizar Company (a través de Membership) para asignar Roles a los Users de dicho Tenant.
 
 ## 4.4 Administración de las asociaciones
 

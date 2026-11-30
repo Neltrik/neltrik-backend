@@ -60,7 +60,8 @@ Los tipos concretos deberán incorporarse mediante SDD cuando aparezca una regla
 
 **User Suspension Policy**
 
-Regula sobre qué usuarios puede ejecutarse el Permission `USER_SUSPEND` según la jerarquía del Role que ejecuta la operación.
+Regula sobre qué usuarios puede ejecutarse el Permission `USER_SUSPEND` según la jerarquía del Membership del actor en el contexto de la Company donde se ejecuta la operación.
+Un actor no puede suspender a un usuario que tenga un Membership con un Role superior dentro de la misma Company.
 
 ```text
 PLATFORM_ADMIN
@@ -89,10 +90,9 @@ TENANT_ADMIN
 ## 4.2 Evaluación
 
 - Una Policy debe evaluarse en el contexto de la operación que intenta ejecutar el usuario.
-- La evaluación debe considerar la información necesaria para determinar si la operación está permitido.
-- Si una Policy determina que la operación no está permitida, la autorización debe ser rechazada.
-- Una Policy no debe modificar el Permission ni el Role durante su evaluación.
-- Las reglas de Policy deben ser deterministas para un mismo contexto de autorización.
+- La evaluación debe considerar el Membership del actor en la Company actual (contexto de operación).
+- La evaluación debe considerar el Membership de mayor jerarquía del target en esa misma Company.
+- Si el actor o el target no tienen Membership en la Company actual, la Policy debe rechazar la operación.
 
 ---
 

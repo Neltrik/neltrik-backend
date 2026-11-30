@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpStatus, Param, Patch, Post, Query } from "@nestjs/common";
 import {
     ApiBadRequestResponse,
     ApiCreatedResponse,
@@ -21,9 +21,9 @@ import {
     CreatePermissionInput,
     CreatePermissionUseCase,
     ListPermissionsUseCase,
+    MembershipHasPermissionUseCase,
     UpdatePermissionInput,
     UpdatePermissionUseCase,
-    UserHasPermissionUseCase,
 } from "../../../application/use-cases";
 import {
     CreatePermissionDto,
@@ -49,8 +49,8 @@ export class PermissionController {
     constructor(
         private readonly createPermissionUseCase: CreatePermissionUseCase,
         private readonly listPermissionsUseCase: ListPermissionsUseCase,
+        private readonly membershipHasPermissionUseCase: MembershipHasPermissionUseCase,
         private readonly updatePermissionUseCase: UpdatePermissionUseCase,
-        private readonly userHasPermissionUseCase: UserHasPermissionUseCase,
     ) {}
 
     @ApiOperation({
@@ -202,12 +202,14 @@ export class PermissionController {
     @Permissions("PERMISSION_VERIFY")
     @Get("check")
     public async checkPermission(
+        @Headers("x-company-id") companyId: string,
         @CurrentUser("userId") userId: string,
         @Query(new ZodValidationPipe(userHasPermissionQuerySchema))
         query: UserHasPermissionQueryDto,
     ): Promise<UserHasPermissionResponseDto> {
-        const hasPermission = await this.userHasPermissionUseCase.execute({
+        const hasPermission = await this.membershipHasPermissionUseCase.execute({
             userId,
+            companyId,
             code: query.code,
         });
         return { hasPermission };

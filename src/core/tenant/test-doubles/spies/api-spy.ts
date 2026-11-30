@@ -2,6 +2,8 @@ import {
     CompanyApi,
     type CreateCompanyResponseDto,
     type CreateCompanyResultDto,
+    type FindActiveByUserAndCompanyResultDto,
+    type GetMembershipResultDto,
     MembershipApi,
     type MembershipResultDto,
 } from "@/core/company/api";
@@ -33,4 +35,9 @@ export class CompanyApiSpy extends CompanyApi {
 
 export class MembershipApiSpy extends MembershipApi {
     public create = jest.fn<Promise<void>, [MembershipResultDto]>();
+    public getById = jest.fn<Promise<GetMembershipResultDto>, [string]>();
+    public getActiveByUserAndCompany = jest.fn<
+        Promise<GetMembershipResultDto>,
+        [FindActiveByUserAndCompanyResultDto]
+    >();
 }

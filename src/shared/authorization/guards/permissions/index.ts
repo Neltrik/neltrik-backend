@@ -36,8 +36,14 @@ export class PermissionsGuard implements CanActivate {
             if (!userId) {
                 throw new ForbiddenException("User does not have permission");
             }
+            const companyId = request.headers["x-company-id"] as string | undefined;
+            if (!companyId) {
+                throw new ForbiddenException("Missing company context");
+            }
             const results = await Promise.all(
-                requiredPermissions.map((permission) => this.permissionChecker.hasPermission(userId, permission)),
+                requiredPermissions.map((permission) =>
+                    this.permissionChecker.hasPermission(companyId, userId, permission),
+                ),
             );
             const missingPermission = requiredPermissions.find((_, index) => !results[index]);
             if (missingPermission) {

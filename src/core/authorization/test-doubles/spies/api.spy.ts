@@ -1,9 +1,9 @@
-import type {
-    DeleteUserResultDto,
-    GetUserRequestDto,
-    RegisterUserRequestDto,
-    RegisterUserResultDto,
-} from "@/core/identity/api";
+import {
+    type FindActiveByUserAndCompanyResultDto,
+    type GetMembershipResultDto,
+    MembershipApi,
+    type MembershipResultDto,
+} from "@/core/company/api";
 import { TenantApi, type TenantResultDto } from "@/core/tenant/api";
 
 export class AuthorizationRoleApiSpy {
@@ -20,9 +20,11 @@ export class TenantApiSpy extends TenantApi {
     public list = jest.fn<Promise<TenantResultDto[]>, [void]>();
 }
 
-export class UserApiSpy {
-    public create = jest.fn<Promise<RegisterUserResultDto>, [RegisterUserRequestDto]>();
-    public validateUserById = jest.fn<Promise<void>, [string]>();
-    public delete = jest.fn<Promise<DeleteUserResultDto>, [string]>();
-    public getUserById = jest.fn<Promise<GetUserRequestDto>, [string]>();
+export class MembershipApiSpy extends MembershipApi {
+    public create = jest.fn<Promise<void>, [MembershipResultDto]>();
+    public getById = jest.fn<Promise<GetMembershipResultDto>, [string]>();
+    public getActiveByUserAndCompany = jest.fn<
+        Promise<GetMembershipResultDto>,
+        [FindActiveByUserAndCompanyResultDto]
+    >();
 }

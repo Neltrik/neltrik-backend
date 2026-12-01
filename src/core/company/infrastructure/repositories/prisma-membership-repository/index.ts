@@ -24,6 +24,10 @@ export class PrismaMembershipRepository extends MembershipRepository {
         return MembershipMapper.toDomain(persistence);
     }
 
+    public async delete(userId: string, companyId: string): Promise<void> {
+        await this.prisma.tenantClient.membership.deleteMany({ where: { userId, companyId } });
+    }
+
     public async findById(id: string): Promise<Membership | null> {
         const membership = await this.prisma.tenantClient.membership.findFirst({
             where: { id },

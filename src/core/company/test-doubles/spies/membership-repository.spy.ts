@@ -6,6 +6,7 @@ import { type FindByCompanyParams, type FindByUserParams } from "../../domain/ty
 
 export class MembershipRepositorySpy extends MembershipRepository {
     public create = jest.fn<Promise<Membership>, [Membership, TransactionContext?]>();
+    public delete = jest.fn<Promise<void>, [string, string?]>();
     public findById = jest.fn<Promise<Membership | null>, [string]>();
     public findByUserAndCompany = jest.fn<Promise<Membership | null>, [string, string]>();
     public findActiveByUserAndCompany = jest.fn<Promise<Membership | null>, [string, string]>();

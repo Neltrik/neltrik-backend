@@ -4,6 +4,7 @@ import {
     DeleteCompanyOhsUseCase,
     FindActiveByUserAndCompanyOhsUseCase,
     GetMembershipOhsUseCase,
+    RemoveMembershipOhsUseCase,
 } from "../../application/use-cases-ohs";
 
 export class CreateCompanyOhsUseCaseSpy extends CreateCompanyOhsUseCase {
@@ -39,6 +40,14 @@ export class FindActiveByUserAndCompanyOhsUseCaseSpy extends FindActiveByUserAnd
 }
 
 export class GetMembershipOhsUseCaseSpy extends GetMembershipOhsUseCase {
+    public override execute = jest.fn();
+
+    constructor() {
+        super({} as never);
+    }
+}
+
+export class RemoveMembershipOhsUseCaseSpy extends RemoveMembershipOhsUseCase {
     public override execute = jest.fn();
 
     constructor() {

@@ -5,6 +5,11 @@ export class MembershipResultDto {
     roleId!: string;
 }
 
+export class RemoveMembershipResultDto {
+    userId!: string;
+    companyId!: string;
+}
+
 export class GetMembershipResultDto {
     id!: string;
     tenantId!: string;

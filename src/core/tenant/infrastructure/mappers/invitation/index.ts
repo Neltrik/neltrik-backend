@@ -8,6 +8,8 @@ export class InvitationMapper {
         return {
             id: invitation.id,
             tenantId: invitation.tenantId,
+            companyId: invitation.companyId,
+            roleId: invitation.roleId,
             recipient: invitation.recipient.value,
             mechanism: invitation.mechanism,
             token: invitation.token.value,
@@ -24,6 +26,8 @@ export class InvitationMapper {
         return Invitation.restore({
             id: prismaInvitation.id,
             tenantId: prismaInvitation.tenantId,
+            companyId: prismaInvitation.companyId,
+            roleId: prismaInvitation.roleId,
             recipient: Recipient.create(prismaInvitation.recipient),
             token: Token.create(prismaInvitation.token),
             expirationDate: ExpirationDate.restore(prismaInvitation.expiresAt),

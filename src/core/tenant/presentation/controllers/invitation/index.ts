@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import {
     ApiBadRequestResponse,
     ApiCreatedResponse,
@@ -73,12 +73,15 @@ export class InvitationController {
     @Permissions("INVITATION_CREATE")
     @Post()
     public async create(
+        @Headers("x-company-id") companyId: string,
         @CurrentUser("tenantId") tenantId: string,
         @Body(new ZodValidationPipe(createInvitationSchema))
         body: CreateInvitationRequestDto,
     ): Promise<CreateInvitationResultDto> {
         const result = await this.createInvitationUseCase.execute({
             tenantId,
+            companyId,
+            roleId: body.roleId,
             recipient: body.recipient,
             mechanism: body.mechanism,
         });

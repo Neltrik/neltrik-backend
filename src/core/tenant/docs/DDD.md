@@ -198,27 +198,18 @@ La incorporación de nuevos módulos (Identity, Authorization, CRM, Inventory, e
 ### Invitation
 
 - Toda Invitación pertenece a un único **Tenant**.
-
 - Toda Invitación está dirigida a un único destinatario.
-
 - Toda Invitación posee un token único.
-
 - Toda Invitación tiene una fecha de expiración.
-
 - Toda Invitación tiene un mecanismo de entrega.
-
+- Toda Invitación debe estar asociada a una única **Company** mediante `companyId`.
+- El `companyId` es inmutable durante el ciclo de vida de la invitación.
 - Una Invitación solo puede utilizarse una vez.
-
 - Una Invitación expirada no puede utilizarse.
-
 - Una Invitación utilizada no puede reutilizarse.
-
 - Una Invitación puede ser revocada antes de ser utilizada.
-
 - Una Invitación revocada no puede utilizarse.
-
 - Solo usuarios con los permisos adecuados pueden crear invitaciones.
-
 - Solo usuarios con los permisos adecuados pueden revocar invitaciones.
 
 # Paso 5 — Definir el Lenguaje Ubicuo

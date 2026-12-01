@@ -102,6 +102,14 @@ export class Invitation {
         return this.props.tenantId;
     }
 
+    public get companyId(): string {
+        return this.props.companyId;
+    }
+
+    public get roleId(): string {
+        return this.props.roleId;
+    }
+
     public get recipient(): Recipient {
         return this.props.recipient;
     }

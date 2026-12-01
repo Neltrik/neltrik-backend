@@ -33,6 +33,7 @@ describe("RegisterUseCase", () => {
             tenantId: "tenant-id",
             roleId: "role-id",
             recipient: "john@company.com",
+            companyId: "",
         });
         invitationApi.consume.mockResolvedValue({ invitationId: "invitation-id" });
         const generateMock = jest.fn().mockReturnValue("account-id");
@@ -81,6 +82,7 @@ describe("RegisterUseCase", () => {
             tenantId: "tenant-id",
             roleId: "role-id",
             recipient: "another@company.com",
+            companyId: "",
         });
         await expect(useCase.execute(makeInput())).rejects.toThrow(EmailMismatchError);
         expect(invitationApi.validate).toHaveBeenCalledTimes(1);

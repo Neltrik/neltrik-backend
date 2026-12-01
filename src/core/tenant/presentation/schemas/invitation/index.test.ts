@@ -3,6 +3,8 @@ import { createInvitationSchema, revokeInvitationParamsSchema, validateInvitatio
 describe("createInvitationSchema", () => {
     const validPayload = {
         tenantId: "550e8400-e29b-41d4-a716-446655440000",
+        companyId: "550e8400-e29b-41d4-a716-446655440001",
+        roleId: "550e8400-e29b-41d4-a716-446655440002",
         recipient: "user@example.com",
         mechanism: "email",
     };
@@ -14,6 +16,34 @@ describe("createInvitationSchema", () => {
 
     it("should reject an invalid tenantId", () => {
         const result = createInvitationSchema.safeParse({ ...validPayload, tenantId: "invalid-id" });
+        expect(result.success).toBe(false);
+    });
+
+    it("should reject an invalid companyId", () => {
+        const result = createInvitationSchema.safeParse({ ...validPayload, companyId: "invalid-id" });
+        expect(result.success).toBe(false);
+    });
+
+    it("should reject an invalid roleId", () => {
+        const result = createInvitationSchema.safeParse({ ...validPayload, roleId: "invalid-id" });
+        expect(result.success).toBe(false);
+    });
+
+    it("should reject a missing tenantId", () => {
+        const { tenantId: _, ...payload } = validPayload;
+        const result = createInvitationSchema.safeParse(payload);
+        expect(result.success).toBe(false);
+    });
+
+    it("should reject a missing companyId", () => {
+        const { companyId: _, ...payload } = validPayload;
+        const result = createInvitationSchema.safeParse(payload);
+        expect(result.success).toBe(false);
+    });
+
+    it("should reject a missing roleId", () => {
+        const { roleId: _, ...payload } = validPayload;
+        const result = createInvitationSchema.safeParse(payload);
         expect(result.success).toBe(false);
     });
 

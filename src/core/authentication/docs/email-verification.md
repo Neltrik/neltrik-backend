@@ -137,7 +137,7 @@ email_verifications
 | `expires_at`                | TIMESTAMP    | ❌   | —                   | Fecha de expiración             |
 | `verified_at`               | TIMESTAMP    | ✅   | `NULL`              | Fecha de completación           |
 | `created_at`                | TIMESTAMP    | ❌   | `NOW()`             | Fecha de creación               |
-| `updated_at`                | TIMESTAMP    | ❌   | `NOW()`             | Fecha de creación               |
+| `updated_at`                | TIMESTAMP    | ❌   | `NOW()`             | Fecha de actualización          |
 
 ---
 

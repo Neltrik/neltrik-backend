@@ -105,10 +105,7 @@ No se almacena un campo `status` como Enum.
 - `refreshTokenHash` puede actualizarse durante la renovación de la sesión.
 - `refreshTokenExpiresAt` puede actualizarse durante la renovación cuando corresponda.
 - `updatedAt` debe actualizarse cuando se modifique la Authentication Session.
-- Cuando se aplique Token Rotation, el Refresh Token utilizado debe quedar invalidado y debe generarse un nuevo Refresh Token.
-- El nuevo Refresh Token debe almacenarse mediante su correspondiente `refreshTokenHash`.
-- El Refresh Token original nunca debe quedar almacenado en texto plano.
-- Al renovar la sesión, debe actualizarse lastUsedAt con la fecha y hora actual.
+- Al renovar la sesión, debe actualizarse `lastUsedAt` con la fecha y hora actual.
 
 > **Nota:** La renovación debe realizarse mediante el proceso correspondiente de Authentication y nunca mediante una modificación directa de la entidad.
 

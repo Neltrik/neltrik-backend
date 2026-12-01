@@ -60,7 +60,7 @@ N ─────── 1 User
 - El `provider` forma parte de la propia `Authentication Account` y determina el mecanismo mediante el cual puede autenticarse.
 - `Provider` no constituye una entidad ni una relación independiente dentro del dominio.
 
-> **Nota:** La asignación de un **Role** a un **User** no forma parte de esta entidad. Esa responsabilidad pertenece al dominio **Identity**, el cual utiliza el modelo de Roles definido por **Authorization**.
+> **Nota:** La asignación de un **Role** a un **User** no forma parte de esta entidad. Esa responsabilidad pertenece al dominio **Company** a través de **Membership**, el cual utiliza el modelo de Roles definido por **Authorization**.
 
 ## 3. Enums
 

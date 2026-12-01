@@ -28,6 +28,7 @@ El módulo **Authentication** es responsable de:
 - Permitir la incorporación futura de diferentes estrategias de autenticación.
 - Gestionar el registro de cuentas de autenticación.
 - Asociar una cuenta de autenticación con la identidad creada por Identity.
+- Orquestar la creación de un Membership durante el registro cuando el contexto lo requiera.
 - Gestionar el Provider utilizado por cada cuenta de autenticación.
 - Garantizar que el Provider de una cuenta no pueda modificarse durante su ciclo de vida en el MVP.
 - Gestionar los procesos de verificación requeridos por cada Provider.
@@ -48,6 +49,8 @@ El módulo **Authentication** no administra:
 - Reglas de negocio de otros módulos.
 - Autorización de acciones dentro de la plataforma.
 - Procesos funcionales de otros módulos.
+- Companies
+- Memberships
 
 Estas responsabilidades pertenecen a sus respectivos módulos del Core.
 
@@ -80,9 +83,9 @@ La sesión autenticada representa el estado mediante el cual un usuario puede co
 
 El proceso de registro pertenece a Authentication como punto de entrada para la creación de una cuenta de autenticación. Cuando el registro requiere la creación de un User, Authentication utilizará la interfaz pública (`api/`) de **Identity**, delegando en dicho módulo la creación y administración de la identidad.
 
-El contexto de incorporación utilizado durante el registro puede proporcionar información como `tenantId` y `roleId`, pero Authentication no administra el mecanismo mediante el cual dicho contexto fue generado.
+El contexto de incorporación utilizado durante el registro puede proporcionar información como `tenantId` y `companyId`, pero Authentication no administra el mecanismo mediante el cual dicho contexto fue generado.
 
-Authentication únicamente utiliza estos datos como contexto de registro y los proporciona a IdentityApi durante la creación del User cuando corresponda.
+Authentication únicamente utiliza estos datos como contexto de registro y los proporciona a IdentityApi durante la creación del User y a CompanyApi durante la creación del Membership cuando corresponda.
 
 La verificación del email forma parte del proceso de autenticación cuando el Provider utilizado requiere demostrar el control sobre una dirección de correo electrónico.
 
@@ -104,11 +107,9 @@ La verificación del email forma parte del proceso de autenticación cuando el P
         │                                   │
         └─────────────────┬─────────────────┘
                           │
-                          ▼
-                       Identity
-                          │
-                          ▼
-                    Authorization
+              ┌───────────┼───────────┐
+              ▼           ▼           ▼
+           Identity    Company     Tenant
 ```
 
 El flujo conceptual será:
@@ -120,18 +121,25 @@ Registration Context
   │
   ├── invitationToken
   ├── provider
+  ├── tenantId
+  ├── companyId
   └── ... (datos del usuario)
           │
           ▼
     Authentication
           │
           ├── valida invitación con Tenant (OHS)
-          │   └── obtiene: tenantId, roleId, email
+          │   └── obtiene: tenantId, companyId, roleId, email
           │
           ├── solicita creación de User
           │        │
           │        ▼
           │    IdentityApi
+          │
+          ├── solicita creación de Membership
+          │        │
+          │        ▼
+          │    CompanyApi
           │
           ├── crea cuenta de autenticación
           │
@@ -169,16 +177,17 @@ El módulo **Authentication** podrá depender de otros módulos del Core exclusi
 En particular:
 
 Identity será responsable de la identidad del usuario.
-**Authentication** será responsable de demostrar que una persona puede autenticarse como ese usuario.
+Company será responsable de los Memberships dentro de una organización.
+Tenant será responsable de las invitaciones y el contexto multi-tenant.
+Authentication será responsable de demostrar que una persona puede autenticarse como ese usuario.
 Authorization será responsable de determinar qué puede hacer ese usuario después de autenticarse.
-
-La comunicación deberá respetar la arquitectura modular definida por **Neltrik** y no deberá importar directamente elementos internos de otros módulos.
 
 # Paso 2 — Descubrir los conceptos del negocio
 
 ## 👤 Actores (¿Quién realiza acciones?)
 
 - User
+- Company / Tenant (como actores que gestionan invitaciones)
 - Authentication Provider
 - Sistema / Cliente
 
@@ -231,6 +240,8 @@ interfaces públicas del módulo.
 - Identity Verification
 - Authentication Policy
 - Authentication Security Rules
+- Invitation
+- Invitation Context
 
 ---
 
@@ -345,6 +356,7 @@ User
 - Authentication únicamente puede autenticar usuarios existentes en Identity.
 - Authentication no crea ni modifica usuarios.
 - Authentication no administra Roles ni Permissions.
+- Authentication no administra Companies ni Memberships.
 - Una autenticación exitosa debe establecer una sesión autenticada.
 - Una sesión debe tener un período de validez definido.
 - Una sesión puede ser revocada.
@@ -353,6 +365,7 @@ User
 - Las credenciales deben almacenarse utilizando mecanismos seguros de hashing.
 - El conjunto de Providers soportados por Authentication es abierto.
 - La incorporación de un nuevo Provider no debe modificar las reglas fundamentales del dominio de Authentication.
+- Durante el registro, Authentication puede orquestar la creación de un Membership cuando el contexto de incorporación lo requiera, delegando en CompanyApi.
 
 ### Authentication Account
 
@@ -364,7 +377,6 @@ User
 - Las credenciales deben poder actualizarse de forma segura.
 - Una credencial comprometida o invalidada no puede utilizarse para iniciar una sesión.
 - Una Authentication Account utiliza un único Provider.
-- El Provider de una Authentication Account es inmutable durante su ciclo de vida en el MVP.
 - El Provider determina el mecanismo mediante el cual una Authentication Account puede autenticarse.
 - El Provider de una Authentication Account es inmutable durante su ciclo de vida en el MVP.
 
@@ -407,20 +419,22 @@ User
 
 ## Diccionario del dominio
 
-| Español                        | Inglés (Código)          | Tipo           | Descripción                                                                                                                  |
-| ------------------------------ | ------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Credencial de Autenticación    | `AuthenticationAccount`  | Entidad        | Representa la cuenta de autenticación asociada a un User y mediante la cual puede autenticarse utilizando un único Provider. |
-| Sesión de Autenticación        | `AuthenticationSession`  | Entidad        | Representa una sesión autenticada de un usuario y controla su ciclo de vida, expiración y revocación.                        |
-| Verificación de Email          | `EmailVerification`      | Entidad        | Representa el proceso temporal mediante el cual se verifica que un usuario tiene acceso a una dirección de email.            |
-| Restablecimiento de Contraseña | `PasswordReset`          | Entidad        | Representa el proceso temporal mediante el cual un usuario puede recuperar el acceso mediante una nueva contraseña.          |
-| Estrategia de Autenticación    | `AuthenticationStrategy` | Domain Concept | Representa el comportamiento utilizado para autenticar una AuthenticationAccount mediante su Provider.                       |
-| Proveedor de Autenticación     | `AuthenticationProvider` | Domain Concept | Representa el mecanismo mediante el cual una AuthenticationAccount puede autenticarse.                                       |
-| Contraseña                     | `Password`               | Value Object   | Representa la credencial secreta utilizada por la estrategia Email + Password.                                               |
-| Hash de Contraseña             | `PasswordHash`           | Value Object   | Representa la contraseña almacenada de forma segura mediante un mecanismo de hashing.                                        |
-| Token de Acceso                | `AccessToken`            | Domain Concept | Credencial temporal utilizada para representar una sesión autenticada durante un período limitado.                           |
-| Token de Renovación            | `RefreshToken`           | Domain Concept | Credencial utilizada para renovar una sesión autenticada sin volver a solicitar las credenciales principales del usuario.    |
-| Revocación de Sesión           | `SessionRevocation`      | Domain Concept | Representa la invalidación de una sesión antes de su expiración natural.                                                     |
-| Expiración de Sesión           | `SessionExpiration`      | Domain Concept | Representa el momento a partir del cual una sesión deja de ser válida.                                                       |
+| Español                        | Inglés (Código)          | Tipo           | Descripción                                                                                                                            |
+| ------------------------------ | ------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Credencial de Autenticación    | `AuthenticationAccount`  | Entidad        | Representa la cuenta de autenticación asociada a un User y mediante la cual puede autenticarse utilizando un único Provider.           |
+| Sesión de Autenticación        | `AuthenticationSession`  | Entidad        | Representa una sesión autenticada de un usuario y controla su ciclo de vida, expiración y revocación.                                  |
+| Verificación de Email          | `EmailVerification`      | Entidad        | Representa el proceso temporal mediante el cual se verifica que un usuario tiene acceso a una dirección de email.                      |
+| Restablecimiento de Contraseña | `PasswordReset`          | Entidad        | Representa el proceso temporal mediante el cual un usuario puede recuperar el acceso mediante una nueva contraseña.                    |
+| Estrategia de Autenticación    | `AuthenticationStrategy` | Domain Concept | Representa el comportamiento utilizado para autenticar una AuthenticationAccount mediante su Provider.                                 |
+| Proveedor de Autenticación     | `AuthenticationProvider` | Domain Concept | Representa el mecanismo mediante el cual una AuthenticationAccount puede autenticarse.                                                 |
+| Contraseña                     | `Password`               | Value Object   | Representa la credencial secreta utilizada por la estrategia Email + Password.                                                         |
+| Hash de Contraseña             | `PasswordHash`           | Value Object   | Representa la contraseña almacenada de forma segura mediante un mecanismo de hashing.                                                  |
+| Token de Acceso                | `AccessToken`            | Domain Concept | Credencial temporal utilizada para representar una sesión autenticada durante un período limitado.                                     |
+| Token de Renovación            | `RefreshToken`           | Domain Concept | Credencial utilizada para renovar una sesión autenticada sin volver a solicitar las credenciales principales del usuario.              |
+| Revocación de Sesión           | `SessionRevocation`      | Domain Concept | Representa la invalidación de una sesión antes de su expiración natural.                                                               |
+| Expiración de Sesión           | `SessionExpiration`      | Domain Concept | Representa el momento a partir del cual una sesión deja de ser válida.                                                                 |
+| Invitación                     | `Invitation`             | Domain Concept | Representa la solicitud mediante la cual un usuario es invitado a unirse a una Company dentro de un Tenant.                            |
+| Contexto de Invitación         | `InvitationContext`      | Domain Concept | Representa el conjunto de datos proporcionados por una invitación (tenantId, companyId, roleId, email) utilizados durante el registro. |
 
 ---
 

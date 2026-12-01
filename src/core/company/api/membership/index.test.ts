@@ -2,9 +2,15 @@ import {
     CreateMembershipOhsUseCaseSpy,
     FindActiveByUserAndCompanyOhsUseCaseSpy,
     GetMembershipOhsUseCaseSpy,
+    RemoveMembershipOhsUseCaseSpy,
 } from "../../test-doubles";
 import { MembershipApiImpl } from "./impl";
-import { FindActiveByUserAndCompanyResultDto, GetMembershipResultDto, MembershipResultDto } from "./result.dto";
+import {
+    FindActiveByUserAndCompanyResultDto,
+    GetMembershipResultDto,
+    MembershipResultDto,
+    RemoveMembershipResultDto,
+} from "./result.dto";
 
 const input = { tenantId: "tenant-id", userId: "user-id", companyId: "company-id", roleId: "role-id" };
 const membership = {
@@ -18,22 +24,26 @@ const membership = {
     updatedAt: new Date("2026-01-01"),
     expiresAt: null,
 };
+const removeInput = { userId: "user-id", companyId: "company-id" };
 
 describe("MembershipApiImpl", () => {
     const makeSut = () => {
         const createMembershipOhsUseCase = new CreateMembershipOhsUseCaseSpy();
         const findActiveByUserAndCompanyOhsUseCase = new FindActiveByUserAndCompanyOhsUseCaseSpy();
         const getMembershipOhsUseCase = new GetMembershipOhsUseCaseSpy();
+        const removeMembershipOhsUseCase = new RemoveMembershipOhsUseCaseSpy();
         const membershipApi = new MembershipApiImpl(
             createMembershipOhsUseCase,
             findActiveByUserAndCompanyOhsUseCase,
             getMembershipOhsUseCase,
+            removeMembershipOhsUseCase,
         );
         return {
             membershipApi,
             createMembershipOhsUseCase,
             findActiveByUserAndCompanyOhsUseCase,
             getMembershipOhsUseCase,
+            removeMembershipOhsUseCase,
         };
     };
 
@@ -52,6 +62,24 @@ describe("MembershipApiImpl", () => {
             await expect(membershipApi.create(input)).rejects.toThrow("Failed to create membership");
             expect(createMembershipOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(createMembershipOhsUseCase.execute).toHaveBeenCalledWith(input);
+        });
+    });
+
+    describe("delete", () => {
+        it("should delete a membership successfully", async () => {
+            const { membershipApi, removeMembershipOhsUseCase } = makeSut();
+            removeMembershipOhsUseCase.execute.mockResolvedValue(undefined);
+            await expect(membershipApi.delete(removeInput)).resolves.toBeUndefined();
+            expect(removeMembershipOhsUseCase.execute).toHaveBeenCalledTimes(1);
+            expect(removeMembershipOhsUseCase.execute).toHaveBeenCalledWith(removeInput);
+        });
+
+        it("should propagate membership deletion errors", async () => {
+            const { membershipApi, removeMembershipOhsUseCase } = makeSut();
+            removeMembershipOhsUseCase.execute.mockRejectedValue(new Error("Failed to delete membership"));
+            await expect(membershipApi.delete(removeInput)).rejects.toThrow("Failed to delete membership");
+            expect(removeMembershipOhsUseCase.execute).toHaveBeenCalledTimes(1);
+            expect(removeMembershipOhsUseCase.execute).toHaveBeenCalledWith(removeInput);
         });
     });
 
@@ -107,6 +135,15 @@ describe("MembershipApiImpl", () => {
             dto.companyId = "company-id";
             dto.roleId = "role-id";
             expect(dto).toEqual(input);
+        });
+    });
+
+    describe("RemoveMembershipResultDto", () => {
+        it("should create a DTO with the expected properties", () => {
+            const dto = new RemoveMembershipResultDto();
+            dto.userId = "user-id";
+            dto.companyId = "company-id";
+            expect(dto).toEqual(removeInput);
         });
     });
 

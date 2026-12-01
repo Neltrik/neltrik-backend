@@ -4,9 +4,15 @@ import {
     CreateMembershipOhsUseCase,
     FindActiveByUserAndCompanyOhsUseCase,
     GetMembershipOhsUseCase,
+    RemoveMembershipOhsUseCase,
 } from "../../application/use-cases-ohs";
 import { MembershipApi } from "./contract";
-import type { FindActiveByUserAndCompanyResultDto, GetMembershipResultDto, MembershipResultDto } from "./result.dto";
+import type {
+    FindActiveByUserAndCompanyResultDto,
+    GetMembershipResultDto,
+    MembershipResultDto,
+    RemoveMembershipResultDto,
+} from "./result.dto";
 
 @Injectable()
 export class MembershipApiImpl extends MembershipApi {
@@ -14,12 +20,17 @@ export class MembershipApiImpl extends MembershipApi {
         private readonly createMembershipOhsUseCase: CreateMembershipOhsUseCase,
         private readonly findActiveByUserAndCompanyOhsUseCase: FindActiveByUserAndCompanyOhsUseCase,
         private readonly getMembershipOhsUseCase: GetMembershipOhsUseCase,
+        private readonly removeMembershipOhsUseCase: RemoveMembershipOhsUseCase,
     ) {
         super();
     }
 
     public async create(input: MembershipResultDto): Promise<void> {
         await this.createMembershipOhsUseCase.execute(input);
+    }
+
+    public async delete(input: RemoveMembershipResultDto): Promise<void> {
+        await this.removeMembershipOhsUseCase.execute(input);
     }
 
     public async getById(id: string): Promise<GetMembershipResultDto> {

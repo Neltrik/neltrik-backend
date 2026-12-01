@@ -1,3 +1,4 @@
+import type { RemoveMembershipResultDto } from "@/core/company/api";
 import {
     type FindActiveByUserAndCompanyResultDto,
     type GetMembershipResultDto,
@@ -22,6 +23,7 @@ export class TenantApiSpy extends TenantApi {
 
 export class MembershipApiSpy extends MembershipApi {
     public create = jest.fn<Promise<void>, [MembershipResultDto]>();
+    public delete = jest.fn<Promise<void>, [RemoveMembershipResultDto]>();
     public getById = jest.fn<Promise<GetMembershipResultDto>, [string]>();
     public getActiveByUserAndCompany = jest.fn<
         Promise<GetMembershipResultDto>,

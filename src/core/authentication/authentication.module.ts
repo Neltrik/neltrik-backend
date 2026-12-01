@@ -3,6 +3,7 @@ import { JwtModule } from "@nestjs/jwt";
 
 import { env } from "@/config/index";
 import { AuthorizationModule } from "@/core/authorization/authorization.module";
+import { CompanyModule } from "@/core/company/company.module";
 import { IdentityModule } from "@/core/identity/identity.module";
 import { NotificationsModule } from "@/core/notifications/notifications.module";
 import { TenantModule } from "@/core/tenant/tenant.module";
@@ -102,6 +103,7 @@ import {
     imports: [
         JwtModule.register({ secret: env.JWT_SECRET }),
         AuthorizationModule,
+        CompanyModule,
         IdentityModule,
         NotificationsModule,
         TenantModule,

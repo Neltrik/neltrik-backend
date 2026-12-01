@@ -9,5 +9,6 @@ export type RegisterStepResult = string | Partial<RegisterSagaResult> | void;
 
 export interface RegisterSagaContext {
     userId?: string;
+    membershipCreated?: boolean;
     id?: string;
 }

@@ -97,6 +97,8 @@ enum InvitationStatus {
 model Invitation {
   id        String           @id @default(uuid()) @db.Uuid
   tenantId  String           @map("tenant_id") @db.Uuid
+  companyId String           @map("company_id") @db.Uuid
+  roleId    String           @map("role_id") @db.Uuid
   recipient String           @db.VarChar(255)
   mechanism String           @db.VarChar(50)
   token     String           @unique @db.VarChar(255)
@@ -107,9 +109,11 @@ model Invitation {
   createdAt DateTime         @default(now()) @map("created_at")
   updatedAt DateTime         @updatedAt @map("updated_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
 
   @@index([tenantId])
+  @@index([companyId])
   @@index([recipient])
   @@index([expiresAt])
   @@index([status])
@@ -133,6 +137,7 @@ model Company {
 
   tenant      Tenant       @relation(fields: [tenantId], references: [id])
   memberships Membership[]
+  invitations Invitation[]
 
   @@unique([tenantId, slug])
   @@index([tenantId])

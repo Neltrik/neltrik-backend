@@ -43,7 +43,7 @@ La Authentication Session pertenece exclusivamente al contexto de **Authenticati
 - El Refresh Token representa la credencial utilizada para renovar la Authentication Session.
 - Los tokens no constituyen entidades independientes del dominio.
 - La Authentication Session no administra la entidad User de Identity.
-- La Authentication Session se relaciona con el User de forma indirecta mediante la Authentication Account.
+- La Authentication Session mantiene una referencia directa al User mediante ownerId como desnormalización técnica para optimizar consultas de RLS y auditoría, sin que esto implique administrar la entidad User.
 
 ## 2. Relaciones
 

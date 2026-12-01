@@ -19,6 +19,8 @@ const createProps = (): Omit<InvitationState, "status"> => {
         recipient: Recipient.create("test@example.com"),
         token: Token.create("123e4567-e89b-12d3-a456-426614174000"),
         expirationDate: ExpirationDate.create(futureDate),
+        companyId: "",
+        roleId: "",
         usedAt: null,
         revokedAt: null,
         createdAt: now,
@@ -187,5 +189,19 @@ describe("Invitation", () => {
         expect(() => {
             (invitation as unknown as { ensureIsNotRevoked: () => void }).ensureIsNotRevoked();
         }).toThrow(InvitationAlreadyRevokedError);
+    });
+
+    it("should expose the companyId through its getter", () => {
+        const props = createProps();
+        props.companyId = "company-id";
+        const invitation = Invitation.create(props);
+        expect(invitation.companyId).toBe(props.companyId);
+    });
+
+    it("should expose the roleId through its getter", () => {
+        const props = createProps();
+        props.roleId = "role-id";
+        const invitation = Invitation.create(props);
+        expect(invitation.roleId).toBe(props.roleId);
     });
 });

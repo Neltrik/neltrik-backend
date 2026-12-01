@@ -5,10 +5,10 @@ import { ConsumeInvitationResultDto, InvitationResultDto } from "./result.dto";
 const makeInvitationResult = (): InvitationResultDto => ({
     invitationId: "invitation-id",
     tenantId: "tenant-id",
+    companyId: "",
     roleId: "",
     recipient: "user@example.com",
 });
-
 const makeConsumeInvitationResult = (): ConsumeInvitationResultDto => ({
     invitationId: "invitation-id",
 });

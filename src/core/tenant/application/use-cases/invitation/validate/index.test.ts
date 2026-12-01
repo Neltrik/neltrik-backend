@@ -24,6 +24,8 @@ const makeInvitation = (expirationDate: Date = new Date(Date.now() + 86_400_000)
         revokedAt: null,
         createdAt: now,
         updatedAt: now,
+        companyId: "",
+        roleId: "",
     });
 };
 

@@ -1,6 +1,7 @@
 export class InvitationResultDto {
     invitationId!: string;
     tenantId!: string;
+    companyId!: string;
     roleId!: string;
     recipient!: string;
 }

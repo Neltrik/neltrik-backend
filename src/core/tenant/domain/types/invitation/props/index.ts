@@ -4,6 +4,8 @@ import type { InvitationStatus } from "..";
 interface InvitationProps {
     id: string;
     tenantId: string;
+    companyId: string;
+    roleId: string;
     recipient: Recipient;
     token: Token;
     expirationDate: ExpirationDate;

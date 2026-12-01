@@ -44,6 +44,8 @@ export class CreateInvitationUseCase {
         const invitation = Invitation.create({
             id,
             tenantId: input.tenantId,
+            companyId: input.companyId,
+            roleId: input.companyId,
             recipient,
             token,
             expirationDate,

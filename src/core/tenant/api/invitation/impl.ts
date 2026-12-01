@@ -15,7 +15,7 @@ export class InvitationApiImpl extends InvitationApi {
 
     public async validate(token: string): Promise<InvitationResultDto> {
         const result = await this.validateInvitationOhsUseCase.execute(token);
-        return { ...result, roleId: "" };
+        return result;
     }
 
     public async consume(token: string): Promise<ConsumeInvitationResultDto> {

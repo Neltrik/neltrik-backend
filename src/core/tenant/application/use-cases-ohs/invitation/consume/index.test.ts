@@ -24,6 +24,8 @@ const makeInvitation = (): Invitation => {
         revokedAt: null,
         createdAt: now,
         updatedAt: now,
+        companyId: "",
+        roleId: "",
     });
 };
 
@@ -89,6 +91,8 @@ describe("ConsumeInvitationOhsUseCase", () => {
             revokedAt: null,
             createdAt: now,
             updatedAt: now,
+            companyId: "",
+            roleId: "",
         });
         const { useCase, invitationRepository } = makeSut();
         invitationRepository.getByToken.mockResolvedValue(invitation);

@@ -16,10 +16,12 @@ const makeInvitation = (expirationDate: Date = new Date(Date.now() + 86_400_000)
     return Invitation.create({
         id: "invitation-id",
         tenantId: "tenant-id",
+        companyId: "company-id",
         recipient: Recipient.create("user@example.com"),
         token: Token.create(VALID_TOKEN),
         expirationDate: ExpirationDate.create(expirationDate),
         mechanism: "manual",
+        roleId: "",
         usedAt: null,
         revokedAt: null,
         createdAt: now,
@@ -38,10 +40,13 @@ describe("ValidateInvitationOhsUseCase", () => {
     it("should validate an invitation successfully", async () => {
         const { useCase, invitationRepository } = makeSut();
         const result = await useCase.execute(VALID_TOKEN);
+        expect(invitationRepository.getByToken).toHaveBeenCalledTimes(1);
         expect(invitationRepository.getByToken).toHaveBeenCalledWith(VALID_TOKEN);
         expect(result).toEqual({
             invitationId: "invitation-id",
             tenantId: "tenant-id",
+            companyId: "company-id",
+            roleId: "",
             recipient: "user@example.com",
         });
     });
@@ -74,7 +79,6 @@ describe("ValidateInvitationOhsUseCase", () => {
         const invitation = makeInvitation();
         invitation.revoke();
         invitationRepository.getByToken.mockResolvedValue(invitation);
-
         await expect(useCase.execute(VALID_TOKEN)).rejects.toThrow(InvitationAlreadyRevokedError);
     });
 

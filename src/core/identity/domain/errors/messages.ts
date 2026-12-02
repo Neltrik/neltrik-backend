@@ -6,6 +6,7 @@ export const ERROR_MESSAGES = {
     USER_NOT_FOUND: "User not found.",
     USER_ALREADY_SUSPENDED: "The user is already suspended.",
     USER_ALREADY_ACTIVE: "The user is already active.",
+    CANNOT_SUSPEND_SELF: "You cannot suspend yourself.",
 } as const;
 
 export const DOMAIN_ERROR_CODES = {
@@ -16,4 +17,5 @@ export const DOMAIN_ERROR_CODES = {
     USER_NOT_FOUND: "USER_NOT_FOUND",
     USER_ALREADY_SUSPENDED: "USER_ALREADY_SUSPENDED",
     USER_ALREADY_ACTIVE: "USER_ALREADY_ACTIVE",
+    CANNOT_SUSPEND_SELF: "CANNOT_SUSPEND_SELF",
 } as const;

@@ -5,7 +5,7 @@ import type { Request } from "express";
 import { AUDIT_METADATA_KEY, type AuditRecorder } from "@/shared/audit";
 
 import { type CompanyChecker, type MembershipChecker } from "../../contracts";
-import { WITHOUT_COMPANY_KEY } from "../../decorators";
+import { PUBLIC_PERMISSION_KEY } from "../../decorators";
 import { CompanyContextGuard } from ".";
 
 describe("CompanyContextGuard", () => {
@@ -32,7 +32,6 @@ describe("CompanyContextGuard", () => {
         jest.spyOn(reflector, "get").mockReturnValue(undefined);
         return { guard, reflector, auditRecorder, isActiveMock, hasActiveMembershipMock, context, request };
     };
-
     const setUserWithCompany = (request: Request, companyId?: string | string[]) => {
         request.user = {
             userId: "user-id",
@@ -46,7 +45,6 @@ describe("CompanyContextGuard", () => {
             request.headers["x-company-id"] = companyId;
         }
     };
-
     const expectDeniedAudit = (auditRecorder: jest.Mocked<AuditRecorder>, errorMessage: string) => {
         expect(auditRecorder.record).toHaveBeenCalledWith({
             action: "AUTHORIZE",
@@ -63,11 +61,11 @@ describe("CompanyContextGuard", () => {
     afterEach(() => jest.restoreAllMocks());
 
     describe("Company Context", () => {
-        it("should allow access when the route does not require company context", async () => {
+        it("should allow access when the route is public", async () => {
             const { guard, reflector, isActiveMock, hasActiveMembershipMock, context } = makeSut();
             jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(true);
             await expect(guard.canActivate(context)).resolves.toBe(true);
-            expect(reflector.getAllAndOverride).toHaveBeenCalledWith(WITHOUT_COMPANY_KEY, [
+            expect(reflector.getAllAndOverride).toHaveBeenCalledWith(PUBLIC_PERMISSION_KEY, [
                 context.getHandler(),
                 context.getClass(),
             ]);
@@ -107,6 +105,7 @@ describe("CompanyContextGuard", () => {
                 const { guard, reflector, isActiveMock, hasActiveMembershipMock, context, request } = makeSut();
                 jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false);
                 setUserWithCompany(request, headerValue);
+
                 await expect(guard.canActivate(context)).rejects.toThrow(
                     new ForbiddenException("Company context required"),
                 );
@@ -186,11 +185,14 @@ describe("CompanyContextGuard", () => {
                     makeSut();
                 jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(false);
                 jest.spyOn(reflector, "get").mockReturnValue({ action: "AUTHORIZE", resource: "COMPANY" });
+
                 if (roleCode) {
                     setUserWithCompany(request, companyId);
                 }
+
                 if (companyId) {
                     isActiveMock.mockResolvedValue(activeCompany);
+
                     if (activeCompany) {
                         hasActiveMembershipMock.mockResolvedValue(false);
                     }
@@ -208,8 +210,16 @@ describe("CompanyContextGuard", () => {
             expect(auditRecorder.record).not.toHaveBeenCalled();
         });
 
+        it("should not record an audit when route is public", async () => {
+            const { guard, reflector, auditRecorder, context } = makeSut();
+            jest.spyOn(reflector, "getAllAndOverride").mockReturnValueOnce(true);
+            await expect(guard.canActivate(context)).resolves.toBe(true);
+            expect(auditRecorder.record).not.toHaveBeenCalled();
+        });
+
         it("should record Unknown error when the error is not an Error instance", () => {
             const { guard, reflector, auditRecorder, context } = makeSut();
+
             class NonError {
                 public readonly message = "Something went wrong";
             }

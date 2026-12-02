@@ -73,7 +73,7 @@ import { InvitationController, TenantController, TenantLifecycleController } fro
             useClass: PrismaTenantRepository,
         },
     ],
-    imports: [forwardRef(() => AuthorizationModule), CompanyModule, forwardRef(() => IdentityModule)],
+    imports: [forwardRef(() => AuthorizationModule), forwardRef(() => CompanyModule), forwardRef(() => IdentityModule)],
     exports: [TenantApi, InvitationApi],
 })
 export class TenantModule implements OnModuleInit {

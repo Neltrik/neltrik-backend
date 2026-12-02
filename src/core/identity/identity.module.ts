@@ -31,7 +31,7 @@ import { UserController } from "./presentation/controllers/user";
             useClass: PrismaUserRepository,
         },
     ],
-    imports: [AuditModule, forwardRef(() => AuthorizationModule), TenantModule],
+    imports: [AuditModule, forwardRef(() => AuthorizationModule), forwardRef(() => TenantModule)],
     exports: [UserApi],
 })
 export class IdentityModule implements OnModuleInit {

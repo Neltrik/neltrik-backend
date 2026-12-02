@@ -5,7 +5,7 @@ import { Request } from "express";
 import { AUDIT_METADATA_KEY, type AuditMetadata, AuditRecorder } from "@/shared/audit";
 
 import { CompanyChecker, MembershipChecker } from "../../contracts";
-import { WITHOUT_COMPANY_KEY } from "../../decorators";
+import { PUBLIC_PERMISSION_KEY } from "../../decorators";
 
 @Injectable()
 export class CompanyContextGuard implements CanActivate {
@@ -18,11 +18,11 @@ export class CompanyContextGuard implements CanActivate {
 
     public async canActivate(context: ExecutionContext): Promise<boolean> {
         try {
-            const isWithoutCompany = this.reflector.getAllAndOverride<boolean>(WITHOUT_COMPANY_KEY, [
+            const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC_PERMISSION_KEY, [
                 context.getHandler(),
                 context.getClass(),
             ]);
-            if (isWithoutCompany) {
+            if (isPublic) {
                 return true;
             }
             const request = context.switchToHttp().getRequest<Request>();

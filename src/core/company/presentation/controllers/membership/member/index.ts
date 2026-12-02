@@ -13,7 +13,7 @@ import {
 import { Throttle } from "@nestjs/throttler";
 
 import { CurrentUser } from "@/shared/auth";
-import { Permissions, PublicPermission, WithoutCompany } from "@/shared/authorization";
+import { Permissions, PublicPermission } from "@/shared/authorization";
 import { ApiContract, Response, RESPONSE_CODES } from "@/shared/http";
 import { ResponsePayload } from "@/shared/pagination";
 import { ZodValidationPipe } from "@/shared/zod";
@@ -65,7 +65,6 @@ export class MemberController {
     @ApiForbiddenResponse({ description: "Forbidden." })
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_FOUND, message: MEMBERSHIP_MESSAGES.LISTED_MY })
-    @WithoutCompany()
     @PublicPermission()
     @Get("mine")
     public async listMine(

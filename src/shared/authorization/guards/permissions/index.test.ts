@@ -64,6 +64,21 @@ describe("PermissionsGuard", () => {
         expect(permissionChecker.hasPermission).not.toHaveBeenCalled();
     });
 
+    it("should allow access when user is a platform admin", async () => {
+        const { guard, reflector, permissionChecker, context, request } = makeSut();
+        setMetadata(reflector, ["USER_CREATE", "USER_DELETE"]);
+        request.user = {
+            userId: "admin-id",
+            tenantId: "tenant-id",
+            isPlatformAdmin: true,
+            sessionId: "session-id",
+            userState: { status: "ACTIVE" },
+            tenantState: { status: "SUSPENDED" },
+        };
+        await expect(guard.canActivate(context)).resolves.toBe(true);
+        expect(permissionChecker.hasPermission).not.toHaveBeenCalled();
+    });
+
     it.each([undefined, []])("should throw when permissions are not defined", async (permissions) => {
         const { guard, reflector, permissionChecker, context } = makeSut();
         setMetadata(reflector, permissions);

@@ -14,7 +14,7 @@ import {
 import { Throttle } from "@nestjs/throttler";
 
 import { CurrentUser } from "@/shared/auth";
-import { Permissions, WithoutCompany } from "@/shared/authorization";
+import { Permissions } from "@/shared/authorization";
 import { ApiContract, Response, RESPONSE_CODES } from "@/shared/http";
 import { ResponsePayload } from "@/shared/pagination";
 import { ZodValidationPipe } from "@/shared/zod";
@@ -73,7 +73,6 @@ export class CompanyController {
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_CREATED, message: COMPANY_MESSAGES.CREATED })
     @Throttle({ default: { limit: 20, ttl: 900000 } })
-    @WithoutCompany()
     @Permissions("ADMIN_COMPANY_CREATE")
     @Post()
     public async create(
@@ -100,7 +99,6 @@ export class CompanyController {
     @ApiNotFoundResponse({ description: "Company not found." })
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_FOUND, message: COMPANY_MESSAGES.RETRIEVED })
-    @WithoutCompany()
     @Permissions("ADMIN_COMPANY_READ")
     @Get(":id")
     public async get(
@@ -135,7 +133,6 @@ export class CompanyController {
     @ApiForbiddenResponse({ description: "Forbidden." })
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_FOUND, message: COMPANY_MESSAGES.LISTED })
-    @WithoutCompany()
     @Permissions("ADMIN_COMPANY_LIST")
     @Get()
     public async list(
@@ -177,7 +174,6 @@ export class CompanyController {
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_UPDATED, message: COMPANY_MESSAGES.UPDATED })
     @Throttle({ default: { limit: 20, ttl: 900000 } })
-    @WithoutCompany()
     @Permissions("ADMIN_COMPANY_UPDATE")
     @Patch(":id")
     public async update(
@@ -218,7 +214,6 @@ export class CompanyController {
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_UPDATED, message: COMPANY_MESSAGES.SUSPENDED })
     @Throttle({ default: { limit: 20, ttl: 900000 } })
-    @WithoutCompany()
     @Permissions("ADMIN_COMPANY_SUSPEND")
     @HttpCode(HttpStatus.OK)
     @Patch(":id/suspend")
@@ -257,7 +252,6 @@ export class CompanyController {
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_UPDATED, message: COMPANY_MESSAGES.REACTIVATED })
     @Throttle({ default: { limit: 20, ttl: 900000 } })
-    @WithoutCompany()
     @Permissions("ADMIN_COMPANY_REACTIVATE")
     @HttpCode(HttpStatus.OK)
     @Patch(":id/reactivate")

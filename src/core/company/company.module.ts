@@ -32,7 +32,9 @@ import {
     CreateCompanyOhsUseCase,
     CreateMembershipOhsUseCase,
     DeleteCompanyOhsUseCase,
+    FindActiveByUserAndCompanyOhsUseCase,
     GetMembershipOhsUseCase,
+    RemoveMembershipOhsUseCase,
 } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { CompanyRepository, MembershipRepository } from "./domain/interfaces";
@@ -69,7 +71,9 @@ import {
         CreateCompanyOhsUseCase,
         CreateMembershipOhsUseCase,
         DeleteCompanyOhsUseCase,
+        FindActiveByUserAndCompanyOhsUseCase,
         GetMembershipOhsUseCase,
+        RemoveMembershipOhsUseCase,
         {
             provide: CompanyApi,
             useClass: CompanyApiImpl,

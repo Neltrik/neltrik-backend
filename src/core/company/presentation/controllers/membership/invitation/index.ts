@@ -14,7 +14,7 @@ import {
 import { Throttle } from "@nestjs/throttler";
 
 import { CurrentUser } from "@/shared/auth";
-import { Permissions, PublicPermission, WithoutCompany } from "@/shared/authorization";
+import { Permissions, PublicPermission } from "@/shared/authorization";
 import { ApiContract, Response, RESPONSE_CODES } from "@/shared/http";
 import { ZodValidationPipe } from "@/shared/zod";
 
@@ -82,7 +82,6 @@ export class InvitationController {
     @ApiInternalServerErrorResponse({ description: "Internal server error." })
     @Response({ code: RESPONSE_CODES.RESOURCE_UPDATED, message: MEMBERSHIP_MESSAGES.ACCEPTED })
     @Throttle({ default: { limit: 20, ttl: 900000 } })
-    @WithoutCompany()
     @PublicPermission()
     @HttpCode(HttpStatus.OK)
     @Patch(":id/accept")

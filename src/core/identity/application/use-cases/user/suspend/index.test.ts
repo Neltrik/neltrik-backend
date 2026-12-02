@@ -2,7 +2,7 @@ import { AUDIT_ACTION, AUDIT_RESOURCE, AUDIT_STATUS } from "@/core/audit/api";
 import { RESOURCE_STATUS } from "@/types/index";
 
 import { User } from "../../../../domain/entities";
-import { UserAlreadySuspendedError, UserNotFoundError } from "../../../../domain/errors";
+import { CannotSuspendSelfError, UserAlreadySuspendedError, UserNotFoundError } from "../../../../domain/errors";
 import { Email } from "../../../../domain/value-objects/email";
 import { AuditApiSpy, UserRepositorySpy } from "../../../../test-doubles";
 import { SuspendUserUseCase } from "./index";
@@ -52,6 +52,28 @@ describe("SuspendUserUseCase", () => {
             tenantId: "tenant-id",
             status: AUDIT_STATUS.SUCCESS,
             metadata: { targetUserId: "target-user-id" },
+        });
+    });
+
+    it("should throw CannotSuspendSelfError when actor tries to suspend themselves", async () => {
+        const { useCase, userRepository, auditApiSpy } = makeSut();
+        await expect(
+            useCase.execute({
+                actorUserId: "actor-user-id",
+                targetUserId: "actor-user-id",
+            }),
+        ).rejects.toThrow(CannotSuspendSelfError);
+        expect(userRepository.get).not.toHaveBeenCalled();
+        expect(userRepository.update).not.toHaveBeenCalled();
+        expect(auditApiSpy.record).toHaveBeenCalledWith({
+            action: AUDIT_ACTION.USER_SUSPENDED,
+            resource: AUDIT_RESOURCE.USER,
+            resourceId: "actor-user-id",
+            userId: "actor-user-id",
+            userEmail: null,
+            tenantId: null,
+            status: AUDIT_STATUS.FAILED,
+            metadata: { reason: "cannot_suspend_self" },
         });
     });
 

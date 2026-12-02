@@ -28,7 +28,7 @@ export class PermissionsGuard implements CanActivate {
                 context.getHandler(),
                 context.getClass(),
             ]);
-            if (requiredPermissions === undefined || requiredPermissions.length === 0) {
+            if (!requiredPermissions?.length) {
                 throw new ForbiddenException("Access denied: no permissions defined for this endpoint");
             }
             const request = context.switchToHttp().getRequest<Request>();
@@ -36,23 +36,30 @@ export class PermissionsGuard implements CanActivate {
             if (!userId) {
                 throw new ForbiddenException("User does not have permission");
             }
+            if (request.user?.isPlatformAdmin) {
+                return true;
+            }
             const companyId = request.headers["x-company-id"] as string | undefined;
             if (!companyId) {
                 throw new ForbiddenException("Missing company context");
             }
-            const results = await Promise.all(
-                requiredPermissions.map((permission) =>
-                    this.permissionChecker.hasPermission(companyId, userId, permission),
-                ),
-            );
-            const missingPermission = requiredPermissions.find((_, index) => !results[index]);
-            if (missingPermission) {
-                throw new ForbiddenException(`Missing required permission: ${missingPermission}`);
-            }
+            await this.validatePermissions(companyId, userId, requiredPermissions);
             return true;
         } catch (error) {
             this.auditDenied(context, error);
             throw error;
+        }
+    }
+
+    private async validatePermissions(companyId: string, userId: string, requiredPermissions: string[]): Promise<void> {
+        const results = await Promise.all(
+            requiredPermissions.map((permission) =>
+                this.permissionChecker.hasPermission(companyId, userId, permission),
+            ),
+        );
+        const missingPermission = requiredPermissions.find((_, index) => !results[index]);
+        if (missingPermission) {
+            throw new ForbiddenException(`Missing required permission: ${missingPermission}`);
         }
     }
 

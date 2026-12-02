@@ -36,6 +36,7 @@ describe("RequestPasswordResetUseCase", () => {
             createdAt: new Date("2025-01-01T00:00:00.000Z"),
             updatedAt: new Date("2025-01-01T00:00:00.000Z"),
             suspendedAt: null,
+            isPlatformAdmin: false,
         };
         const tenant: TenantResultDto = { id: "tenant-id", name: "Company" } as TenantResultDto;
         const userApi = new UserApiSpy();

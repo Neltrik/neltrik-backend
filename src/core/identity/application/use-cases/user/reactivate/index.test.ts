@@ -16,6 +16,7 @@ const makeUser = () => {
         createdAt: new Date("2025-01-01T00:00:00.000Z"),
         updatedAt: new Date("2025-01-01T00:00:00.000Z"),
         suspendedAt: null,
+        isPlatformAdmin: false,
     });
     user.suspend();
     return user;
@@ -62,6 +63,7 @@ describe("ReactivateUserUseCase", () => {
             createdAt: new Date("2025-01-01T00:00:00.000Z"),
             updatedAt: new Date("2025-01-01T00:00:00.000Z"),
             suspendedAt: null,
+            isPlatformAdmin: false,
         });
         userRepository.get.mockResolvedValue(user);
         await expect(useCase.execute("user-id")).rejects.toThrow(UserAlreadyActiveError);

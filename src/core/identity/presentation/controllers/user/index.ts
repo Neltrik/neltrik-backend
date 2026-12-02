@@ -64,6 +64,7 @@ export class UserController {
             lastName: user.lastName,
             email: user.email.value,
             status: user.status,
+            isPlatformAdmin: user.isPlatformAdmin,
         }));
     }
 

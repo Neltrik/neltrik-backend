@@ -16,6 +16,7 @@ const createProps = (): UserState => {
         email: Email.create("omar@gmail.com"),
         tenantId: "tenant-id",
         status: RESOURCE_STATUS.ACTIVE,
+        isPlatformAdmin: false,
         version: 0,
         createdAt,
         updatedAt: createdAt,
@@ -34,6 +35,7 @@ describe("UserMapper", () => {
             email: user.email.value,
             tenantId: user.tenantId,
             status: user.status,
+            isPlatformAdmin: user.isPlatformAdmin,
             version: user.version,
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
@@ -52,10 +54,18 @@ describe("UserMapper", () => {
         expect(user.email.value).toBe(persistence.email);
         expect(user.tenantId).toBe(persistence.tenantId);
         expect(user.status).toBe(persistence.status);
+        expect(user.isPlatformAdmin).toBe(persistence.isPlatformAdmin);
         expect(user.version).toBe(persistence.version);
         expect(user.createdAt).toEqual(persistence.createdAt);
         expect(user.updatedAt).toEqual(persistence.updatedAt);
         expect(user.suspendedAt).toBeNull();
+    });
+
+    it("should preserve isPlatformAdmin when mapping to domain", () => {
+        const props = createProps();
+        const persistence: PrismaUser = { ...props, email: props.email.value, isPlatformAdmin: true };
+        const user = UserMapper.toDomain(persistence);
+        expect(user.isPlatformAdmin).toBe(true);
     });
 
     it("should preserve suspendedAt when mapping to domain", () => {
@@ -90,9 +100,18 @@ describe("UserMapper", () => {
         expect(restoredUser.email.value).toBe(user.email.value);
         expect(restoredUser.tenantId).toBe(user.tenantId);
         expect(restoredUser.status).toBe(user.status);
+        expect(restoredUser.isPlatformAdmin).toBe(user.isPlatformAdmin);
         expect(restoredUser.version).toBe(user.version);
         expect(restoredUser.createdAt).toEqual(user.createdAt);
         expect(restoredUser.updatedAt).toEqual(user.updatedAt);
         expect(restoredUser.suspendedAt).toBe(user.suspendedAt);
+    });
+
+    it("should preserve platform admin status when mapping from domain to persistence", () => {
+        const props = createProps();
+        props.isPlatformAdmin = true;
+        const user = User.restore(props);
+        const persistence = UserMapper.toPersistence(user);
+        expect(persistence.isPlatformAdmin).toBe(true);
     });
 });

@@ -1,11 +1,25 @@
 import { JwtService } from "@nestjs/jwt";
+import * as bcrypt from "bcrypt";
+import { randomUUID } from "crypto";
 
 import { env } from "@/config/env";
+import { MAX_AGE } from "@/shared/auth";
 
 import { TokenProvider } from "./index";
 
 jest.mock("@nestjs/jwt", () => ({
     JwtService: jest.fn().mockImplementation(() => ({ signAsync: jest.fn() })),
+}));
+jest.mock("crypto", () => {
+    const actualCrypto: typeof crypto = jest.requireActual("crypto");
+    return {
+        ...actualCrypto,
+        randomUUID: jest.fn(),
+    };
+});
+jest.mock("bcrypt", () => ({
+    hash: jest.fn(),
+    compare: jest.fn(),
 }));
 
 describe("TokenProvider", () => {
@@ -16,6 +30,8 @@ describe("TokenProvider", () => {
         return { sut, jwtService, signAsyncMock };
     };
 
+    beforeEach(() => jest.clearAllMocks());
+
     describe("generateAccessToken", () => {
         it("should generate an access token", async () => {
             const { sut, signAsyncMock } = makeSut();
@@ -23,17 +39,17 @@ describe("TokenProvider", () => {
             const result = await sut.generateAccessToken({
                 userId: "user-id",
                 email: "john@company.com",
-                roleCode: "USER",
+                isPlatformAdmin: true,
                 tenantId: "tenant-id",
-                sessionId: "",
+                sessionId: "session-id",
             });
             expect(signAsyncMock).toHaveBeenCalledTimes(1);
             expect(signAsyncMock).toHaveBeenCalledWith({
                 sub: "user-id",
                 email: "john@company.com",
                 tenantId: "tenant-id",
-                roleCode: "USER",
-                sessionId: "",
+                isPlatformAdmin: true,
+                sessionId: "session-id",
             });
             expect(result).toBe("access-token");
         });
@@ -45,9 +61,9 @@ describe("TokenProvider", () => {
                 sut.generateAccessToken({
                     userId: "user-id",
                     email: "john@company.com",
-                    roleCode: "USER",
+                    isPlatformAdmin: false,
                     tenantId: "tenant-id",
-                    sessionId: "",
+                    sessionId: "session-id",
                 }),
             ).rejects.toThrow("JWT generation failed");
         });
@@ -56,12 +72,15 @@ describe("TokenProvider", () => {
     describe("generateRefreshToken", () => {
         it("should generate a refresh token", () => {
             const { sut } = makeSut();
+            (randomUUID as jest.Mock).mockReturnValue("refresh-token");
             const result = sut.generateRefreshToken();
-            expect(result).toEqual(expect.any(String));
+            expect(randomUUID).toHaveBeenCalledTimes(1);
+            expect(result).toBe("refresh-token");
         });
 
         it("should generate different refresh tokens", () => {
             const { sut } = makeSut();
+            (randomUUID as jest.Mock).mockReturnValueOnce("refresh-token-1").mockReturnValueOnce("refresh-token-2");
             const firstToken = sut.generateRefreshToken();
             const secondToken = sut.generateRefreshToken();
             expect(firstToken).not.toBe(secondToken);
@@ -71,26 +90,39 @@ describe("TokenProvider", () => {
     describe("hashRefreshToken", () => {
         it("should hash a refresh token", async () => {
             const { sut } = makeSut();
+            (bcrypt.hash as jest.Mock).mockResolvedValue("hashed-refresh-token");
             const result = await sut.hashRefreshToken("refresh-token");
-            expect(result).toEqual(expect.any(String));
-            expect(result).not.toBe("refresh-token");
+            expect(bcrypt.hash).toHaveBeenCalledWith("refresh-token", 10);
+            expect(result).toBe("hashed-refresh-token");
+        });
+
+        it("should propagate hashing errors", async () => {
+            const { sut } = makeSut();
+            (bcrypt.hash as jest.Mock).mockRejectedValue(new Error("Hashing failed"));
+            await expect(sut.hashRefreshToken("refresh-token")).rejects.toThrow("Hashing failed");
         });
     });
 
     describe("compareRefreshToken", () => {
         it("should return true when refresh token matches the hash", async () => {
             const { sut } = makeSut();
-            const refreshToken = "refresh-token";
-            const hash = await sut.hashRefreshToken(refreshToken);
-            const result = await sut.compareRefreshToken(refreshToken, hash);
+            (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+            const result = await sut.compareRefreshToken("refresh-token", "hashed-token");
+            expect(bcrypt.compare).toHaveBeenCalledWith("refresh-token", "hashed-token");
             expect(result).toBe(true);
         });
 
         it("should return false when refresh token does not match the hash", async () => {
             const { sut } = makeSut();
-            const hash = await sut.hashRefreshToken("refresh-token");
-            const result = await sut.compareRefreshToken("another-refresh-token", hash);
+            (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+            const result = await sut.compareRefreshToken("another-refresh-token", "hashed-token");
             expect(result).toBe(false);
+        });
+
+        it("should propagate comparison errors", async () => {
+            const { sut } = makeSut();
+            (bcrypt.compare as jest.Mock).mockRejectedValue(new Error("Comparison failed"));
+            await expect(sut.compareRefreshToken("refresh-token", "invalid-hash")).rejects.toThrow("Comparison failed");
         });
     });
 
@@ -113,10 +145,9 @@ describe("TokenProvider", () => {
             const before = Date.now();
             const result = sut.calculateAccessTokenExpiration();
             const after = Date.now();
-            const expectedDuration = 15 * 60 * 1000;
             expect(result).toBeInstanceOf(Date);
-            expect(result.getTime()).toBeGreaterThanOrEqual(before + expectedDuration);
-            expect(result.getTime()).toBeLessThanOrEqual(after + expectedDuration);
+            expect(result.getTime()).toBeGreaterThanOrEqual(before + MAX_AGE.ACCESS_TOKEN);
+            expect(result.getTime()).toBeLessThanOrEqual(after + MAX_AGE.ACCESS_TOKEN);
         });
     });
 });

@@ -27,7 +27,7 @@ export class TenantStateGuard implements CanActivate {
             if (!user) {
                 throw new ForbiddenException("User not authenticated");
             }
-            if (user.roleCode === "PLATFORM_ADMIN") {
+            if (user.isPlatformAdmin) {
                 return true;
             }
             if (user.tenantState.status !== "ACTIVE") {

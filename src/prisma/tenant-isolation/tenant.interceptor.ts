@@ -11,7 +11,7 @@ export class TenantInterceptor implements NestInterceptor {
     public intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
         const request = context.switchToHttp().getRequest<Request>();
         const user = request.user;
-        const isPlatformAdmin = user?.roleCode === "PLATFORM_ADMIN";
+        const isPlatformAdmin = user?.isPlatformAdmin ?? false;
         const tenantId = isPlatformAdmin ? null : (user?.tenantId ?? null);
         const userId = user?.userId ?? null;
         const headerCompanyId = request.headers["x-company-id"];

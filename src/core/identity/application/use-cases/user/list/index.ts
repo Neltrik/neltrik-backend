@@ -19,6 +19,7 @@ export class ListUsersUseCase {
             suspendedAt: user.suspendedAt,
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
+            isPlatformAdmin: user.isPlatformAdmin,
         }));
     }
 }

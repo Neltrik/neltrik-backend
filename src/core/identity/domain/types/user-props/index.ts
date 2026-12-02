@@ -9,6 +9,7 @@ interface UserProps {
     email: Email;
     tenantId: string;
     version: number;
+    isPlatformAdmin: boolean;
     createdAt: Date;
     updatedAt: Date;
     suspendedAt: Date | null;

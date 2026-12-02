@@ -22,6 +22,7 @@ export class GetUserRequestDto {
     email!: string;
     tenantId!: string;
     status!: ResourceStatus;
+    isPlatformAdmin!: boolean;
     createdAt!: Date;
     updatedAt!: Date;
     suspendedAt!: Date | null;

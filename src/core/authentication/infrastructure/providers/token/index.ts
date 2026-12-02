@@ -19,7 +19,7 @@ export class TokenProvider {
             sub: payload.userId,
             email: payload.email,
             tenantId: payload.tenantId,
-            roleCode: payload.roleCode,
+            isPlatformAdmin: payload.isPlatformAdmin,
             sessionId: payload.sessionId,
         });
         return token;

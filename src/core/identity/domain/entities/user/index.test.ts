@@ -18,6 +18,7 @@ const createProps = (): Omit<UserState, "status" | "version"> => {
         lastName: "Vargas",
         email: Email.create("omar@gmail.com"),
         tenantId: "tenant-id",
+        isPlatformAdmin: false,
         createdAt,
         updatedAt: createdAt,
         suspendedAt: null,
@@ -71,11 +72,19 @@ describe("User", () => {
         expect(user.lastName).toBe(props.lastName);
         expect(user.email).toEqual(props.email);
         expect(user.tenantId).toBe(props.tenantId);
+        expect(user.isPlatformAdmin).toBe(props.isPlatformAdmin);
         expect(user.createdAt).toEqual(props.createdAt);
         expect(user.updatedAt).toEqual(props.updatedAt);
         expect(user.suspendedAt).toBeNull();
         expect(user.status).toBe(RESOURCE_STATUS.ACTIVE);
         expect(user.version).toBe(0);
+    });
+
+    it("should create a platform admin user", () => {
+        const props = createProps();
+        props.isPlatformAdmin = true;
+        const user = User.create(props);
+        expect(user.isPlatformAdmin).toBe(true);
     });
 
     it("should update the updatedAt property", () => {
@@ -124,6 +133,7 @@ describe("User", () => {
         expect(user.lastName).toBe(props.lastName);
         expect(user.email).toEqual(props.email);
         expect(user.tenantId).toBe(props.tenantId);
+        expect(user.isPlatformAdmin).toBe(false);
         expect(user.version).toBe(0);
         expect(user.status).toBe(RESOURCE_STATUS.ACTIVE);
         expect(user.suspendedAt).toBeNull();

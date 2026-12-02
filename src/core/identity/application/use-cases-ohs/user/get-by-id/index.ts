@@ -20,6 +20,7 @@ export class GetUserByIdOhsUseCase {
             email: user.email,
             tenantId: user.tenantId,
             status: user.status,
+            isPlatformAdmin: user.isPlatformAdmin,
             suspendedAt: user.suspendedAt,
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,

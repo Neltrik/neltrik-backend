@@ -83,7 +83,7 @@ describe("AuthenticationGuard", () => {
         jest.spyOn(tokenVerifier, "verify").mockResolvedValue({
             sub: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: false,
             sessionId: "session-id",
         });
         sessionValidator.resolve.mockResolvedValue({
@@ -106,11 +106,11 @@ describe("AuthenticationGuard", () => {
         jest.spyOn(tokenVerifier, "verify").mockResolvedValue({
             sub: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: true,
             sessionId: "session-id",
         });
         sessionValidator.resolve.mockResolvedValue({
-            accountState: { emailVerified: false },
+            accountState: { emailVerified: true },
             isValid: true,
             userState: { status: "ACTIVE" },
             tenantState: { status: "ACTIVE" },
@@ -121,12 +121,12 @@ describe("AuthenticationGuard", () => {
         expect(request.user).toEqual({
             userId: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: true,
             sessionId: "session-id",
             userState: { status: "ACTIVE" },
             tenantState: { status: "ACTIVE" },
         });
-        expect(request.account).toEqual({ emailVerified: false });
+        expect(request.account).toEqual({ emailVerified: true });
     });
 
     it("should propagate the error when token verification fails", async () => {
@@ -188,10 +188,7 @@ describe("AuthenticationGuard", () => {
             userEmail: null,
             tenantId: null,
             status: "DENIED",
-            metadata: {
-                errorMessage: "Invalid access token",
-                origin: "AuthenticationGuard",
-            },
+            metadata: { errorMessage: "Invalid access token", origin: "AuthenticationGuard" },
         });
     });
 
@@ -206,7 +203,7 @@ describe("AuthenticationGuard", () => {
         jest.spyOn(tokenVerifier, "verify").mockResolvedValue({
             sub: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: false,
             sessionId: "session-id",
         });
         sessionValidator.resolve.mockResolvedValue({
@@ -248,10 +245,7 @@ describe("AuthenticationGuard", () => {
             userEmail: null,
             tenantId: null,
             status: "DENIED",
-            metadata: {
-                errorMessage: "Unknown error",
-                origin: "AuthenticationGuard",
-            },
+            metadata: { errorMessage: "Unknown error", origin: "AuthenticationGuard" },
         });
     });
 });

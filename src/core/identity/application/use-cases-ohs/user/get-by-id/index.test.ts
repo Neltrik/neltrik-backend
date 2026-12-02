@@ -13,6 +13,7 @@ const makeUser = () =>
         lastName: "Doe",
         email: Email.create("john.doe@example.com"),
         tenantId: "tenant-id",
+        isPlatformAdmin: false,
         suspendedAt: null,
         createdAt: new Date("2025-01-01T00:00:00.000Z"),
         updatedAt: new Date("2025-01-01T00:00:00.000Z"),
@@ -38,10 +39,29 @@ describe("GetUserByIdOhsUseCase", () => {
             email: Email.create("john.doe@example.com"),
             tenantId: "tenant-id",
             status: RESOURCE_STATUS.ACTIVE,
+            isPlatformAdmin: false,
             suspendedAt: null,
             createdAt: new Date("2025-01-01T00:00:00.000Z"),
             updatedAt: new Date("2025-01-01T00:00:00.000Z"),
         });
+    });
+
+    it("should return platform administrator details successfully", async () => {
+        const { useCase, userRepository } = makeSut();
+        const adminUser = User.create({
+            id: "user-id",
+            firstName: "John",
+            lastName: "Doe",
+            email: Email.create("john.doe@example.com"),
+            tenantId: "tenant-id",
+            isPlatformAdmin: true,
+            suspendedAt: null,
+            createdAt: new Date("2025-01-01T00:00:00.000Z"),
+            updatedAt: new Date("2025-01-01T00:00:00.000Z"),
+        });
+        userRepository.get.mockResolvedValue(adminUser);
+        const result = await useCase.execute("user-id");
+        expect(result.isPlatformAdmin).toBe(true);
     });
 
     it("should return suspended user details successfully", async () => {
@@ -54,6 +74,7 @@ describe("GetUserByIdOhsUseCase", () => {
             email: Email.create("john.doe@example.com"),
             tenantId: "tenant-id",
             status: RESOURCE_STATUS.SUSPENDED,
+            isPlatformAdmin: false,
             version: 0,
             suspendedAt,
             createdAt: new Date("2025-01-01T00:00:00.000Z"),
@@ -63,6 +84,7 @@ describe("GetUserByIdOhsUseCase", () => {
         const result = await useCase.execute("user-id");
         expect(result.status).toBe(RESOURCE_STATUS.SUSPENDED);
         expect(result.suspendedAt).toEqual(suspendedAt);
+        expect(result.isPlatformAdmin).toBe(false);
     });
 
     it("should throw UserNotFoundError when the user does not exist", async () => {

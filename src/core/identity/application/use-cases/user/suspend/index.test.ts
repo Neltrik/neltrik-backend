@@ -17,6 +17,7 @@ const makeUser = (id: string) =>
         createdAt: new Date("2025-01-01T00:00:00.000Z"),
         updatedAt: new Date("2025-01-01T00:00:00.000Z"),
         suspendedAt: null,
+        isPlatformAdmin: false,
     });
 
 describe("SuspendUserUseCase", () => {

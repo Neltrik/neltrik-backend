@@ -41,7 +41,7 @@ export class AuthenticationGuard implements CanActivate {
             request.user = {
                 userId: payload.sub,
                 tenantId: payload.tenantId,
-                roleCode: payload.roleCode,
+                isPlatformAdmin: payload.isPlatformAdmin,
                 sessionId: payload.sessionId,
                 userState: result.userState,
                 tenantState: result.tenantState,

@@ -15,6 +15,7 @@ const makeUser = () =>
         createdAt: new Date("2025-01-01T00:00:00.000Z"),
         updatedAt: new Date("2025-01-01T00:00:00.000Z"),
         suspendedAt: null,
+        isPlatformAdmin: false,
     });
 
 describe("ListUsersUseCase", () => {
@@ -37,6 +38,7 @@ describe("ListUsersUseCase", () => {
             email: Email.create("john@company.com"),
             tenantId: "tenant-id",
             status: RESOURCE_STATUS.ACTIVE,
+            isPlatformAdmin: false,
             suspendedAt: null,
             createdAt: new Date("2025-01-01T00:00:00.000Z"),
             updatedAt: new Date("2025-01-01T00:00:00.000Z"),
@@ -54,6 +56,7 @@ describe("ListUsersUseCase", () => {
             createdAt: new Date("2025-01-02T00:00:00.000Z"),
             updatedAt: new Date("2025-01-02T00:00:00.000Z"),
             suspendedAt: null,
+            isPlatformAdmin: false,
         });
         userRepository.list.mockResolvedValue([makeUser(), secondUser]);
         const result = await useCase.execute();
@@ -84,6 +87,7 @@ describe("ListUsersUseCase", () => {
             createdAt: new Date("2025-01-01T00:00:00.000Z"),
             updatedAt: suspendedAt,
             suspendedAt,
+            isPlatformAdmin: false,
         });
         userRepository.list.mockResolvedValue([suspendedUser]);
         const result = await useCase.execute();

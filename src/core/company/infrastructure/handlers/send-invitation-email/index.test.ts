@@ -17,6 +17,7 @@ const makeSut = () => {
         suspendedAt: new Date(),
         tenantId: "",
         updatedAt: new Date(),
+        isPlatformAdmin: false,
     });
     userApi.getUserById.mockResolvedValue({
         id: "user-id",
@@ -28,6 +29,7 @@ const makeSut = () => {
         suspendedAt: new Date(),
         tenantId: "",
         updatedAt: new Date(),
+        isPlatformAdmin: false,
     });
     const tenantApi = new TenantApiSpy();
     tenantApi.getById.mockResolvedValue({
@@ -117,6 +119,7 @@ describe("SendInvitationEmailOutboxHandler", () => {
                 suspendedAt: new Date(),
                 tenantId: "",
                 updatedAt: new Date(),
+                isPlatformAdmin: false,
             })
             .mockRejectedValueOnce(new Error("Recipient not found"));
         await expect(handler.handle(makeEvent())).rejects.toThrow("Recipient not found");

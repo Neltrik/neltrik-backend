@@ -6,7 +6,6 @@ import { PasswordHash } from "../../../../domain/value-objects";
 import {
     AuthenticationAccountRepositorySpy,
     AuthenticationSessionRepositorySpy,
-    AuthorizationRoleApiSpy,
     CsrfTokenProviderSpy,
     ProviderAuthenticationStrategyFactorySpy,
     Sha256HasherSpy,
@@ -22,13 +21,11 @@ const makeInput = (): LoginInput => ({
     ipAddress: "127.0.0.1",
     userAgent: "Mozilla/5.0",
 });
-
 const accessTokenExpiration = new Date(Date.now() + 60 * 60 * 1000);
 const refreshTokenExpiration = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
 describe("LoginUseCase", () => {
     const makeSut = () => {
-        const authorizationRoleApi = new AuthorizationRoleApiSpy();
         const userApi = new UserApiSpy();
         userApi.getUserById.mockResolvedValue({
             id: "user-id",
@@ -40,6 +37,7 @@ describe("LoginUseCase", () => {
             status: "ACTIVE",
             suspendedAt: null,
             updatedAt: new Date(),
+            isPlatformAdmin: true,
         });
         const account = AuthenticationAccount.create({
             id: "account-id",
@@ -68,7 +66,6 @@ describe("LoginUseCase", () => {
         csrfTokenProvider.generate.mockReturnValue("csrf-token");
         const idGenerator = { generate: jest.fn().mockReturnValue("session-id") } satisfies IdGenerator;
         const useCase = new LoginUseCase(
-            authorizationRoleApi,
             userApi,
             csrfTokenProvider,
             idGenerator,
@@ -83,7 +80,6 @@ describe("LoginUseCase", () => {
             accountRepository,
             sessionRepository,
             strategyFactory,
-            authorizationRoleApi,
             userApi,
             csrfTokenProvider,
             idGenerator,
@@ -108,14 +104,15 @@ describe("LoginUseCase", () => {
                 { password: "Password123" },
             );
             expect(sut.userApi.getUserById).toHaveBeenCalledWith("user-id");
+            expect(sut.tokenProvider.generateRefreshToken).toHaveBeenCalled();
+            expect(sut.sha256Hasher.hash).toHaveBeenCalledWith("refresh-token");
             expect(sut.tokenProvider.generateAccessToken).toHaveBeenCalledWith({
                 userId: "user-id",
                 email: "john@company.com",
-                roleCode: "",
+                isPlatformAdmin: true,
                 tenantId: "tenant-id",
                 sessionId: "session-id",
             });
-            expect(sut.sha256Hasher.hash).toHaveBeenCalledWith("refresh-token");
             expect(sut.csrfTokenProvider.generate).toHaveBeenCalledWith("session-id");
             expect(result).toEqual({
                 sessionId: "session-id",
@@ -177,14 +174,6 @@ describe("LoginUseCase", () => {
             expect(sut.sessionRepository.create).not.toHaveBeenCalled();
         });
 
-        it("should propagate access token generation errors", async () => {
-            const sut = makeSut();
-            sut.tokenProvider.generateAccessToken.mockRejectedValue(new Error("Access token generation failed"));
-            await expect(sut.useCase.execute(makeInput())).rejects.toThrow("Access token generation failed");
-            expect(sut.sessionRepository.create).toHaveBeenCalled();
-            expect(sut.csrfTokenProvider.generate).not.toHaveBeenCalled();
-        });
-
         it("should propagate refresh token generation errors", async () => {
             const sut = makeSut();
             sut.tokenProvider.generateRefreshToken.mockImplementation(() => {
@@ -233,6 +222,14 @@ describe("LoginUseCase", () => {
             expect(sut.csrfTokenProvider.generate).not.toHaveBeenCalled();
         });
 
+        it("should propagate access token generation errors", async () => {
+            const sut = makeSut();
+            sut.tokenProvider.generateAccessToken.mockRejectedValue(new Error("Access token generation failed"));
+            await expect(sut.useCase.execute(makeInput())).rejects.toThrow("Access token generation failed");
+            expect(sut.sessionRepository.create).toHaveBeenCalled();
+            expect(sut.csrfTokenProvider.generate).not.toHaveBeenCalled();
+        });
+
         it("should propagate csrf token generation errors", async () => {
             const sut = makeSut();
             sut.csrfTokenProvider.generate.mockImplementation(() => {
@@ -266,6 +263,12 @@ describe("LoginUseCase", () => {
             expect(session?.refreshTokenExpiresAt.value).toEqual(refreshTokenExpiration);
             expect(session?.ipAddress).toBe("127.0.0.1");
             expect(session?.userAgent).toBe("Mozilla/5.0");
+        });
+
+        it("should generate the session id", async () => {
+            const sut = makeSut();
+            await sut.useCase.execute(makeInput());
+            expect(sut.idGenerator.generate).toHaveBeenCalledTimes(1);
         });
     });
 });

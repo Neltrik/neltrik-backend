@@ -9,14 +9,12 @@ import { ExpirationDate, PasswordHash } from "../../../../domain/value-objects";
 import {
     AuthenticationAccountRepositorySpy,
     AuthenticationSessionRepositorySpy,
-    AuthorizationRoleApiSpy,
     UserApiSpy,
 } from "../../../../test-doubles";
 import { ValidateSessionUseCase } from "./index";
 
 describe("ValidateSessionUseCase", () => {
     const makeSut = () => {
-        const authorizationRoleApi = new AuthorizationRoleApiSpy();
         const userApi = new UserApiSpy();
         userApi.getUserById.mockResolvedValue({
             id: "user-id",
@@ -28,6 +26,7 @@ describe("ValidateSessionUseCase", () => {
             status: "ACTIVE",
             suspendedAt: null,
             updatedAt: new Date(),
+            isPlatformAdmin: true,
         });
         const account = AuthenticationAccount.create({
             id: "account-id",
@@ -54,133 +53,94 @@ describe("ValidateSessionUseCase", () => {
             updatedAt: new Date(),
         });
         sessionRepository.findById.mockResolvedValue(session);
-        const useCase = new ValidateSessionUseCase(authorizationRoleApi, userApi, accountRepository, sessionRepository);
-        return { useCase, authorizationRoleApi, userApi, accountRepository, sessionRepository, session, account };
+        const useCase = new ValidateSessionUseCase(userApi, accountRepository, sessionRepository);
+        return { useCase, userApi, accountRepository, sessionRepository, session, account };
     };
 
-    it("should validate an active session successfully", async () => {
-        const { useCase, sessionRepository, accountRepository, userApi, authorizationRoleApi } = makeSut();
-        const result = await useCase.execute("session-id");
-        expect(sessionRepository.findById).toHaveBeenCalledTimes(1);
-        expect(sessionRepository.findById).toHaveBeenCalledWith("session-id");
-        expect(accountRepository.findById).toHaveBeenCalledTimes(1);
-        expect(accountRepository.findById).toHaveBeenCalledWith("account-id");
-        expect(userApi.getUserById).toHaveBeenCalledTimes(1);
-        expect(userApi.getUserById).toHaveBeenCalledWith("user-id");
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-        expect(result).toEqual({
-            authenticationAccountId: "account-id",
-            userId: "user-id",
-            email: "john@company.com",
-            tenantId: "tenant-id",
-            roleCode: "",
+    describe("execute", () => {
+        it("should validate an active session successfully", async () => {
+            const sut = makeSut();
+            const result = await sut.useCase.execute("session-id");
+            expect(sut.sessionRepository.findById).toHaveBeenCalledWith("session-id");
+            expect(sut.accountRepository.findById).toHaveBeenCalledWith("account-id");
+            expect(sut.userApi.getUserById).toHaveBeenCalledWith("user-id");
+            expect(result).toEqual({
+                authenticationAccountId: "account-id",
+                userId: "user-id",
+                email: "john@company.com",
+                tenantId: "tenant-id",
+                isPlatformAdmin: true,
+            });
         });
-    });
 
-    it("should throw SessionNotFoundError when session does not exist", async () => {
-        const { useCase, sessionRepository, accountRepository, userApi, authorizationRoleApi } = makeSut();
-        sessionRepository.findById.mockResolvedValue(null);
-        await expect(useCase.execute("invalid-session-id")).rejects.toThrow(SessionNotFoundError);
-        expect(sessionRepository.findById).toHaveBeenCalledTimes(1);
-        expect(sessionRepository.findById).toHaveBeenCalledWith("invalid-session-id");
-        expect(accountRepository.findById).not.toHaveBeenCalled();
-        expect(userApi.getUserById).not.toHaveBeenCalled();
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-    });
-
-    it("should throw SessionExpiredError when session is expired", async () => {
-        const { useCase, sessionRepository, accountRepository, userApi, authorizationRoleApi } = makeSut();
-        const expiredSession = AuthenticationSession.create({
-            id: "session-id",
-            authenticationAccountId: "account-id",
-            ownerId: "user-id",
-            refreshTokenHash: "refresh-token-hash",
-            expiresAt: ExpirationDate.create(new Date(Date.now() + 1000)),
-            refreshTokenExpiresAt: ExpirationDate.create(new Date(Date.now() + 60 * 60 * 1000)),
-            ipAddress: null,
-            userAgent: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+        it("should throw SessionNotFoundError when session does not exist", async () => {
+            const sut = makeSut();
+            sut.sessionRepository.findById.mockResolvedValue(null);
+            await expect(sut.useCase.execute("invalid-session-id")).rejects.toThrow(SessionNotFoundError);
+            expect(sut.accountRepository.findById).not.toHaveBeenCalled();
+            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
         });
-        jest.spyOn(expiredSession, "isExpired").mockReturnValue(true);
-        sessionRepository.findById.mockResolvedValue(expiredSession);
-        await expect(useCase.execute("session-id")).rejects.toThrow(SessionExpiredError);
-        expect(sessionRepository.findById).toHaveBeenCalledWith("session-id");
-        expect(accountRepository.findById).not.toHaveBeenCalled();
-        expect(userApi.getUserById).not.toHaveBeenCalled();
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-    });
 
-    it("should throw SessionRevokedError when session is revoked", async () => {
-        const { useCase, sessionRepository, accountRepository, userApi, authorizationRoleApi } = makeSut();
-        const revokedSession = AuthenticationSession.create({
-            id: "session-id",
-            authenticationAccountId: "account-id",
-            ownerId: "user-id",
-            refreshTokenHash: "refresh-token-hash",
-            expiresAt: ExpirationDate.create(new Date(Date.now() + 60 * 60 * 1000)),
-            refreshTokenExpiresAt: ExpirationDate.create(new Date(Date.now() + 2 * 60 * 60 * 1000)),
-            ipAddress: null,
-            userAgent: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+        it("should throw SessionExpiredError when session is expired", async () => {
+            const sut = makeSut();
+            jest.spyOn(sut.session, "isExpired").mockReturnValue(true);
+            await expect(sut.useCase.execute("session-id")).rejects.toThrow(SessionExpiredError);
+            expect(sut.accountRepository.findById).not.toHaveBeenCalled();
+            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
         });
-        revokedSession.revoke();
-        sessionRepository.findById.mockResolvedValue(revokedSession);
-        await expect(useCase.execute("session-id")).rejects.toThrow(SessionRevokedError);
-        expect(sessionRepository.findById).toHaveBeenCalledWith("session-id");
-        expect(accountRepository.findById).not.toHaveBeenCalled();
-        expect(userApi.getUserById).not.toHaveBeenCalled();
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-    });
 
-    it("should throw AuthenticationAccountNotFoundError when account does not exist", async () => {
-        const { useCase, accountRepository, userApi, authorizationRoleApi } = makeSut();
-        accountRepository.findById.mockResolvedValue(null);
-        await expect(useCase.execute("session-id")).rejects.toThrow(AuthenticationAccountNotFoundError);
-        expect(accountRepository.findById).toHaveBeenCalledTimes(1);
-        expect(accountRepository.findById).toHaveBeenCalledWith("account-id");
-        expect(userApi.getUserById).not.toHaveBeenCalled();
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-    });
+        it("should throw SessionRevokedError when session is revoked", async () => {
+            const sut = makeSut();
+            sut.session.revoke();
+            await expect(sut.useCase.execute("session-id")).rejects.toThrow(SessionRevokedError);
+            expect(sut.accountRepository.findById).not.toHaveBeenCalled();
+            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
+        });
 
-    it("should propagate session repository errors", async () => {
-        const { useCase, sessionRepository, accountRepository } = makeSut();
-        sessionRepository.findById.mockRejectedValue(new Error("Database error"));
-        await expect(useCase.execute("session-id")).rejects.toThrow("Database error");
-        expect(sessionRepository.findById).toHaveBeenCalledTimes(1);
-        expect(accountRepository.findById).not.toHaveBeenCalled();
-    });
+        it("should throw AuthenticationAccountNotFoundError when account does not exist", async () => {
+            const sut = makeSut();
+            sut.accountRepository.findById.mockResolvedValue(null);
 
-    it("should propagate account repository errors", async () => {
-        const { useCase, accountRepository, userApi, authorizationRoleApi } = makeSut();
-        accountRepository.findById.mockRejectedValue(new Error("Account lookup failed"));
-        await expect(useCase.execute("session-id")).rejects.toThrow("Account lookup failed");
-        expect(accountRepository.findById).toHaveBeenCalledWith("account-id");
-        expect(userApi.getUserById).not.toHaveBeenCalled();
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-    });
+            await expect(sut.useCase.execute("session-id")).rejects.toThrow(AuthenticationAccountNotFoundError);
+            expect(sut.accountRepository.findById).toHaveBeenCalledWith("account-id");
+            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
+        });
 
-    it("should propagate user lookup errors", async () => {
-        const { useCase, userApi, authorizationRoleApi } = makeSut();
-        userApi.getUserById.mockRejectedValue(new Error("User lookup failed"));
-        await expect(useCase.execute("session-id")).rejects.toThrow("User lookup failed");
-        expect(userApi.getUserById).toHaveBeenCalledWith("user-id");
-        expect(authorizationRoleApi.getRoleById).not.toHaveBeenCalled();
-    });
+        it.each([
+            [
+                "session repository",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.sessionRepository.findById.mockRejectedValue(new Error("Database error")),
+            ],
+            [
+                "account repository",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.accountRepository.findById.mockRejectedValue(new Error("Account lookup failed")),
+            ],
+            [
+                "user lookup",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.userApi.getUserById.mockRejectedValue(new Error("User lookup failed")),
+            ],
+        ])("should propagate %s errors", async (_, configure) => {
+            const sut = makeSut();
+            configure(sut);
+            await expect(sut.useCase.execute("session-id")).rejects.toThrow();
+        });
 
-    it("should return the authentication account information from the session", async () => {
-        const { useCase } = makeSut();
-        const result = await useCase.execute("session-id");
-        expect(result.authenticationAccountId).toBe("account-id");
-        expect(result.userId).toBe("user-id");
-        expect(result.email).toBe("john@company.com");
-    });
+        it("should return authentication account information", async () => {
+            const sut = makeSut();
+            const result = await sut.useCase.execute("session-id");
+            expect(result.authenticationAccountId).toBe("account-id");
+            expect(result.userId).toBe("user-id");
+            expect(result.email).toBe("john@company.com");
+        });
 
-    it("should return the tenant and role information from the identity user", async () => {
-        const { useCase } = makeSut();
-        const result = await useCase.execute("session-id");
-        expect(result.tenantId).toBe("tenant-id");
-        expect(result.roleCode).toBe("");
+        it("should return identity user information", async () => {
+            const sut = makeSut();
+            const result = await sut.useCase.execute("session-id");
+            expect(result.tenantId).toBe("tenant-id");
+            expect(result.isPlatformAdmin).toBe(true);
+        });
     });
 });

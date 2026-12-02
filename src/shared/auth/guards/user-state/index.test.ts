@@ -60,7 +60,7 @@ describe("UserStateGuard", () => {
         request.user = {
             userId: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: false,
             sessionId: "session-id",
             userState: { status: "SUSPENDED" },
             tenantState: { status: "ACTIVE" },
@@ -74,7 +74,7 @@ describe("UserStateGuard", () => {
         request.user = {
             userId: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: false,
             sessionId: "session-id",
             userState: { status: "ACTIVE" },
             tenantState: { status: "ACTIVE" },
@@ -115,7 +115,7 @@ describe("UserStateGuard", () => {
         request.user = {
             userId: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: false,
             sessionId: "session-id",
             userState: { status: "SUSPENDED" },
             tenantState: { status: "ACTIVE" },

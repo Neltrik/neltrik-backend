@@ -30,7 +30,7 @@ export class CompanyContextGuard implements CanActivate {
             if (!user) {
                 throw new ForbiddenException("User not authenticated");
             }
-            if (user.roleCode === "PLATFORM_ADMIN") {
+            if (user.isPlatformAdmin) {
                 return true;
             }
             const headerCompanyId = request.headers["x-company-id"];

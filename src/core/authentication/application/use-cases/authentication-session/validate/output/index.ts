@@ -3,5 +3,5 @@ export interface ValidateSessionOutput {
     userId: string;
     email: string;
     tenantId: string;
-    roleCode: string;
+    isPlatformAdmin: boolean;
 }

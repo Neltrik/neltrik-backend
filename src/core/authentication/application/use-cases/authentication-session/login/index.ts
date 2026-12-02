@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 
-import { AuthorizationRoleApi } from "@/core/authorization/api";
 import { UserApi } from "@/core/identity/api";
 import { CsrfTokenProvider } from "@/shared/auth/providers";
 import { IdGenerator } from "@/shared/id-generator";
@@ -17,7 +16,6 @@ import { type LoginOutput } from "./output";
 @Injectable()
 export class LoginUseCase {
     constructor(
-        private readonly authorizationRoleApi: AuthorizationRoleApi,
         private readonly userApi: UserApi,
         private readonly csrfTokenProvider: CsrfTokenProvider,
         private readonly idGenerator: IdGenerator,
@@ -39,7 +37,6 @@ export class LoginUseCase {
             throw new InvalidCredentialsError();
         }
         const identityUser = await this.userApi.getUserById(account.userId);
-        // const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
         const refreshToken = this.tokenProvider.generateRefreshToken();
         const refreshTokenHash = this.sha256Hasher.hash(refreshToken);
         const now = new Date();
@@ -60,8 +57,7 @@ export class LoginUseCase {
         const accessToken = await this.tokenProvider.generateAccessToken({
             userId: account.userId,
             email: account.email,
-            roleCode: "",
-            // roleCode: role.code,
+            isPlatformAdmin: identityUser.isPlatformAdmin,
             tenantId: identityUser.tenantId,
             sessionId: session.id,
         });

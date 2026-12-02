@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 
-import { AuthorizationRoleApi } from "@/core/authorization/api";
 import { UserApi } from "@/core/identity/api";
 import { CsrfTokenProvider } from "@/shared/auth/providers";
 
@@ -18,7 +17,6 @@ import { type RefreshTokenOutput } from "./output";
 @Injectable()
 export class RefreshTokenUseCase {
     constructor(
-        private readonly authorizationRoleApi: AuthorizationRoleApi,
         private readonly userApi: UserApi,
         private readonly csrfTokenProvider: CsrfTokenProvider,
         private readonly accountRepository: AuthenticationAccountRepository,
@@ -50,13 +48,11 @@ export class RefreshTokenUseCase {
             throw new AuthenticationAccountNotFoundError();
         }
         const identityUser = await this.userApi.getUserById(account.userId);
-        // const role = await this.authorizationRoleApi.getRoleById(identityUser.roleId);
         const accessToken = await this.tokenProvider.generateAccessToken({
             userId: account.userId,
             email: account.email,
             tenantId: identityUser.tenantId,
-            roleCode: "",
-            // roleCode: role.code,
+            isPlatformAdmin: identityUser.isPlatformAdmin,
             sessionId: session.id,
         });
         const newRefreshToken = this.tokenProvider.generateRefreshToken();

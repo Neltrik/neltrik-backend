@@ -92,6 +92,10 @@ export class User {
         return this.props.status;
     }
 
+    public get isPlatformAdmin(): boolean {
+        return this.props.isPlatformAdmin;
+    }
+
     public get createdAt(): Date {
         return this.props.createdAt;
     }

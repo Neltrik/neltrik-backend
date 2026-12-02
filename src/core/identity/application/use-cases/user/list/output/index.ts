@@ -9,6 +9,7 @@ export type GetUsersOutput = {
     email: Email;
     tenantId: string;
     status: ResourceStatus;
+    isPlatformAdmin: boolean;
     suspendedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;

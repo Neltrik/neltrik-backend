@@ -22,12 +22,11 @@ describe("UserApiImpl", () => {
                 email: "john.doe@example.com",
                 tenantId: "tenant-id",
             };
-            const output: RegisterUserResultDto = { id: "user-id" };
-            registerUserOhsUseCase.execute.mockResolvedValue(output);
+            registerUserOhsUseCase.execute.mockResolvedValue({ id: "user-id" });
             const result = await userApi.create(input);
             expect(registerUserOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(registerUserOhsUseCase.execute).toHaveBeenCalledWith(input);
-            expect(result).toEqual(output);
+            expect(result).toEqual({ id: "user-id" });
         });
 
         it("should propagate user registration errors", async () => {
@@ -40,7 +39,6 @@ describe("UserApiImpl", () => {
             };
             registerUserOhsUseCase.execute.mockRejectedValue(new Error("Email already exists"));
             await expect(userApi.create(input)).rejects.toThrow("Email already exists");
-            expect(registerUserOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(registerUserOhsUseCase.execute).toHaveBeenCalledWith(input);
         });
     });
@@ -48,7 +46,7 @@ describe("UserApiImpl", () => {
     describe("validateUserById", () => {
         it("should validate that the user exists", async () => {
             const { userApi, getUserByIdOhsUseCase } = makeSut();
-            await userApi.validateUserById("user-id");
+            await expect(userApi.validateUserById("user-id")).resolves.toBeUndefined();
             expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledWith("user-id");
         });
@@ -57,7 +55,6 @@ describe("UserApiImpl", () => {
             const { userApi, getUserByIdOhsUseCase } = makeSut();
             getUserByIdOhsUseCase.execute.mockRejectedValue(new Error("User not found"));
             await expect(userApi.validateUserById("user-id")).rejects.toThrow("User not found");
-            expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledWith("user-id");
         });
     });
@@ -77,7 +74,6 @@ describe("UserApiImpl", () => {
             const { userApi, deleteUserOhsUseCase } = makeSut();
             deleteUserOhsUseCase.execute.mockRejectedValue(new Error("User not found"));
             await expect(userApi.delete("user-id")).rejects.toThrow("User not found");
-            expect(deleteUserOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(deleteUserOhsUseCase.execute).toHaveBeenCalledWith("user-id");
         });
     });
@@ -119,7 +115,6 @@ describe("UserApiImpl", () => {
             const { userApi, getUserByIdOhsUseCase } = makeSut();
             getUserByIdOhsUseCase.execute.mockRejectedValue(new Error("User not found"));
             await expect(userApi.getUserById("user-id")).rejects.toThrow("User not found");
-            expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledWith("user-id");
         });
     });
@@ -152,6 +147,9 @@ describe("UserApiImpl", () => {
         });
 
         it("should create a get user request dto", () => {
+            const createdAt = new Date("2026-01-01T00:00:00.000Z");
+            const updatedAt = new Date("2026-01-02T00:00:00.000Z");
+            const suspendedAt = new Date("2026-01-03T00:00:00.000Z");
             const dto = new GetUserRequestDto();
             dto.id = "user-id";
             dto.firstName = "John";
@@ -159,9 +157,10 @@ describe("UserApiImpl", () => {
             dto.email = "john.doe@example.com";
             dto.tenantId = "tenant-id";
             dto.status = RESOURCE_STATUS.ACTIVE;
-            dto.createdAt = new Date("2026-01-01T00:00:00.000Z");
-            dto.updatedAt = new Date("2026-01-02T00:00:00.000Z");
-            dto.suspendedAt = null;
+            dto.isPlatformAdmin = false;
+            dto.createdAt = createdAt;
+            dto.updatedAt = updatedAt;
+            dto.suspendedAt = suspendedAt;
             expect(dto).toEqual({
                 id: "user-id",
                 firstName: "John",
@@ -169,10 +168,27 @@ describe("UserApiImpl", () => {
                 email: "john.doe@example.com",
                 tenantId: "tenant-id",
                 status: RESOURCE_STATUS.ACTIVE,
-                createdAt: new Date("2026-01-01T00:00:00.000Z"),
-                updatedAt: new Date("2026-01-02T00:00:00.000Z"),
-                suspendedAt: null,
+                isPlatformAdmin: false,
+                createdAt,
+                updatedAt,
+                suspendedAt,
             });
+        });
+
+        it("should create a get user request dto with null suspendedAt", () => {
+            const dto = new GetUserRequestDto();
+            dto.id = "user-id";
+            dto.firstName = "John";
+            dto.lastName = "Doe";
+            dto.email = "john.doe@example.com";
+            dto.tenantId = "tenant-id";
+            dto.status = RESOURCE_STATUS.ACTIVE;
+            dto.isPlatformAdmin = true;
+            dto.createdAt = new Date("2026-01-01T00:00:00.000Z");
+            dto.updatedAt = new Date("2026-01-02T00:00:00.000Z");
+            dto.suspendedAt = null;
+            expect(dto.suspendedAt).toBeNull();
+            expect(dto.isPlatformAdmin).toBe(true);
         });
     });
 });

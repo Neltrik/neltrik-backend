@@ -28,4 +28,9 @@ export class GetUsersResultDto {
         example: RESOURCE_STATUS.ACTIVE,
     })
     status!: ResourceStatus;
+
+    @ApiProperty({
+        example: false,
+    })
+    isPlatformAdmin!: boolean;
 }

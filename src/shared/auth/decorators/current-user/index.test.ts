@@ -34,7 +34,7 @@ describe("CurrentUser", () => {
     const user: UserPayload = {
         userId: "user-id",
         tenantId: "tenant-id",
-        roleCode: "role-code",
+        isPlatformAdmin: false,
         sessionId: "session-id",
         userState: { status: "ACTIVE" },
         tenantState: { status: "ACTIVE" },
@@ -62,11 +62,6 @@ describe("CurrentUser", () => {
     it("should return tenant id when data is provided", () => {
         const result = currentUserFactory("tenantId", makeContext(user));
         expect(result).toBe("tenant-id");
-    });
-
-    it("should return role code when data is provided", () => {
-        const result = currentUserFactory("roleCode", makeContext(user));
-        expect(result).toBe("role-code");
     });
 
     it("should return session id when data is provided", () => {

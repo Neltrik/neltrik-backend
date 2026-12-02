@@ -4,7 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 interface TokenPayload {
     sub: string;
     tenantId: string;
-    roleCode: string;
+    isPlatformAdmin: boolean;
     sessionId: string;
 }
 

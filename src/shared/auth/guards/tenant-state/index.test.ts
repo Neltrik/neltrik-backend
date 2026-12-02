@@ -5,8 +5,8 @@ import type { Request } from "express";
 
 import { AUDIT_METADATA_KEY, type AuditRecorder } from "@/shared/audit";
 
-import { SKIP_TENANT_STATE_KEY } from "../..";
-import { TenantStateGuard } from "./";
+import { SKIP_TENANT_STATE_KEY } from "../../decorators";
+import { TenantStateGuard } from "./index";
 
 describe("TenantStateGuard", () => {
     const makeSut = () => {
@@ -33,7 +33,7 @@ describe("TenantStateGuard", () => {
     });
 
     describe("Skip Tenant State", () => {
-        it("should allow access when user state is skipped", () => {
+        it("should allow access when tenant state is skipped", () => {
             const { guard, reflector, context } = makeSut();
             jest.spyOn(reflector, "getAllAndOverride").mockReturnValue(true);
             expect(guard.canActivate(context)).toBe(true);
@@ -58,7 +58,7 @@ describe("TenantStateGuard", () => {
             request.user = {
                 userId: "admin-id",
                 tenantId: "tenant-id",
-                roleCode: "PLATFORM_ADMIN",
+                isPlatformAdmin: true,
                 sessionId: "session-id",
                 userState: { status: "ACTIVE" },
                 tenantState: { status: "SUSPENDED" },
@@ -72,7 +72,7 @@ describe("TenantStateGuard", () => {
             request.user = {
                 userId: "user-id",
                 tenantId: "tenant-id",
-                roleCode: "ADMIN",
+                isPlatformAdmin: false,
                 sessionId: "session-id",
                 userState: { status: "ACTIVE" },
                 tenantState: { status: "SUSPENDED" },
@@ -86,7 +86,7 @@ describe("TenantStateGuard", () => {
             request.user = {
                 userId: "user-id",
                 tenantId: "tenant-id",
-                roleCode: "ADMIN",
+                isPlatformAdmin: false,
                 sessionId: "session-id",
                 userState: { status: "ACTIVE" },
                 tenantState: { status: "ACTIVE" },
@@ -103,7 +103,10 @@ describe("TenantStateGuard", () => {
         it("should record a denied audit when user is not authenticated and audit metadata exists", () => {
             const { guard, reflector, auditRecorder, context, request } = makeSut();
             jest.spyOn(reflector, "getAllAndOverride").mockReturnValue(false);
-            jest.spyOn(reflector, "get").mockReturnValue({ action: "AUTHENTICATE", resource: "ACCOUNT" });
+            jest.spyOn(reflector, "get").mockReturnValue({
+                action: "AUTHENTICATE",
+                resource: "ACCOUNT",
+            });
             delete request.user;
             expect(() => guard.canActivate(context)).toThrow(new ForbiddenException("User not authenticated"));
             expect(reflector.get).toHaveBeenCalledWith(AUDIT_METADATA_KEY, context.getHandler());
@@ -129,7 +132,7 @@ describe("TenantStateGuard", () => {
             request.user = {
                 userId: "user-id",
                 tenantId: "tenant-id",
-                roleCode: "ADMIN",
+                isPlatformAdmin: false,
                 sessionId: "session-id",
                 userState: { status: "ACTIVE" },
                 tenantState: { status: "SUSPENDED" },
@@ -156,10 +159,13 @@ describe("TenantStateGuard", () => {
             expect(auditRecorder.record).not.toHaveBeenCalled();
         });
 
-        it("should record 'Unknown error' when the error is not an Error instance", () => {
+        it("should record Unknown error when the error is not an Error instance", () => {
             const { guard, reflector, auditRecorder, context } = makeSut();
             const nonError: object = Object.create(null) as object;
-            jest.spyOn(reflector, "get").mockReturnValue({ action: "AUTHENTICATE", resource: "ACCOUNT" });
+            jest.spyOn(reflector, "get").mockReturnValue({
+                action: "AUTHENTICATE",
+                resource: "ACCOUNT",
+            });
             (
                 guard as unknown as {
                     auditDenied: (context: ExecutionContext, error: unknown) => void;

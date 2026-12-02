@@ -35,7 +35,7 @@ describe("PermissionsGuard", () => {
         request.user = {
             userId: "user-id",
             tenantId: "tenant-id",
-            roleCode: "ADMIN",
+            isPlatformAdmin: false,
             sessionId: "",
             userState: { status: "ACTIVE" },
             tenantState: { status: "ACTIVE" },

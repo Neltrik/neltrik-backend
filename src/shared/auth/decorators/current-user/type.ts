@@ -11,7 +11,7 @@ type TenantState = {
 export type UserPayload = {
     userId: string;
     tenantId: string;
-    roleCode: string;
+    isPlatformAdmin: boolean;
     sessionId: string;
     userState: UserState;
     tenantState: TenantState;

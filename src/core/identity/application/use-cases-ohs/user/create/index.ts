@@ -32,6 +32,7 @@ export class RegisterUserOhsUseCase {
             createdAt: now,
             updatedAt: now,
             suspendedAt: null,
+            isPlatformAdmin: false,
         });
         await this.userRepository.create(user);
         return { id: user.id };

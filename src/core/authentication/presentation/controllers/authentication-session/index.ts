@@ -28,8 +28,8 @@ import { loginSchema } from "../../schemas";
 export class AuthController {
     constructor(
         private readonly loginUseCase: LoginUseCase,
-        private readonly refreshTokenUseCase: RefreshTokenUseCase,
         private readonly logoutUseCase: LogoutUseCase,
+        private readonly refreshTokenUseCase: RefreshTokenUseCase,
     ) {}
 
     @ApiOperation({

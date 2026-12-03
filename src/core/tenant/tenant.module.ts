@@ -5,7 +5,9 @@ import { CompanyModule } from "@/core/company/company.module";
 import { IdentityModule } from "@/core/identity/identity.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
-import { InvitationApi, InvitationApiImpl, TenantApi, TenantApiImpl } from "./api";
+import { InvitationApi, TenantApi } from "./api";
+import { InvitationApiImpl } from "./api/invitation/impl";
+import { TenantApiImpl } from "./api/tenant/impl";
 import { SlugGenerator } from "./application/slug-generator";
 import {
     CreateInvitationUseCase,

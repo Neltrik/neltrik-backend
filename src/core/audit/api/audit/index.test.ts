@@ -3,7 +3,7 @@ import { Logger } from "@nestjs/common";
 import { type CreateAuditEventInput } from "../../application/use-cases-ohs";
 import { AUDIT_STATUS } from "../../domain/types";
 import { CreateAuditEventOhsUseCaseSpy } from "../../test-doubles";
-import { AuditApiImpl } from "./index";
+import { AuditApiImpl } from "./impl";
 
 const makeSut = () => {
     const createAuditEventOhsUseCase = new CreateAuditEventOhsUseCaseSpy();

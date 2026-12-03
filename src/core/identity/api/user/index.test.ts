@@ -1,7 +1,7 @@
 import { RESOURCE_STATUS } from "@/types/index";
 
 import { DeleteUserOhsUseCaseSpy, GetUserByIdOhsUseCaseSpy, RegisterUserOhsUseCaseSpy } from "../../test-doubles";
-import { UserApiImpl } from "./index";
+import { UserApiImpl } from "./impl";
 import { DeleteUserResultDto, GetUserRequestDto, RegisterUserRequestDto, RegisterUserResultDto } from "./result.dto";
 
 describe("UserApiImpl", () => {

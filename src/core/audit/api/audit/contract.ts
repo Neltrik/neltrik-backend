@@ -1,6 +1,6 @@
-import { type CreateAuditEventInput } from "../../application/use-cases-ohs";
+import { type CreateAuditEventResultDto } from "./result.dto";
 
 export abstract class AuditApi {
-    public abstract record(input: CreateAuditEventInput): void;
-    public abstract recordWithFn<T>(input: Omit<CreateAuditEventInput, "status">, fn: () => Promise<T>): Promise<T>;
+    public abstract record(input: CreateAuditEventResultDto): void;
+    public abstract recordWithFn<T>(input: Omit<CreateAuditEventResultDto, "status">, fn: () => Promise<T>): Promise<T>;
 }

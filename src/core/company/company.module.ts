@@ -9,7 +9,9 @@ import { DomainStatusRegistry } from "@/shared/http";
 import { HandlersRegistry } from "@/shared/outbox";
 import { OutboxModule } from "@/shared/outbox/outbox.module";
 
-import { CompanyApi, CompanyApiImpl, MembershipApi, MembershipApiImpl } from "./api";
+import { CompanyApi, MembershipApi } from "./api";
+import { CompanyApiImpl } from "./api/company/impl";
+import { MembershipApiImpl } from "./api/membership/impl";
 import {
     AcceptInvitationUseCase,
     CreateCompanyUseCase,

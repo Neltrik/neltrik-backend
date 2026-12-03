@@ -4,7 +4,8 @@ import {
     GetRoleOhsUseCaseSpy,
     GetRolesByTenantOhsUseCaseSpy,
 } from "../../test-doubles";
-import { AuthorizationRoleApiImpl, RoleResultDto } from "./index";
+import { AuthorizationRoleApiImpl } from "./impl";
+import { RoleResultDto } from "./index";
 
 const makeRole = (id = "role-id") => ({
     id,

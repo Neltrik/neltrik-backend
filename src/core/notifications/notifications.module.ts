@@ -3,7 +3,8 @@ import { forwardRef, HttpStatus, Module } from "@nestjs/common";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
-import { NotificationApi, NotificationApiImpl } from "./api";
+import { NotificationApi } from "./api";
+import { NotificationApiImpl } from "./api/notifications/impl";
 import { SendNotificationJobsUseCase } from "./application/jobs/send-notification";
 import {
     ActivateNotificationTemplateUseCase,

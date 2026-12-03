@@ -3,7 +3,8 @@ import { Global, HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 import { AuditRecorder } from "@/shared/audit";
 import { DomainStatusRegistry } from "@/shared/http";
 
-import { AuditApi, AuditApiImpl } from "./api";
+import { AuditApi } from "./api";
+import { AuditApiImpl } from "./api/audit/impl";
 import { GetAuditEventUseCase, ListAuditEventsUseCase } from "./application/use-cases";
 import { CreateAuditEventOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors/messages";

@@ -1,5 +1,5 @@
 import { ConsumeInvitationOhsUseCaseSpy, ValidateInvitationOhsUseCaseSpy } from "../../test-doubles";
-import { InvitationApiImpl } from "./index";
+import { InvitationApiImpl } from "./impl";
 import { ConsumeInvitationResultDto, InvitationResultDto } from "./result.dto";
 
 const makeInvitationResult = (): InvitationResultDto => ({

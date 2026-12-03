@@ -1,4 +1,4 @@
-import { AuthorizationPolicyApiImpl } from "./index";
+import { AuthorizationPolicyApiImpl } from "./impl";
 
 describe("AuthorizationPolicyApiImpl", () => {
     const makeSut = () => {

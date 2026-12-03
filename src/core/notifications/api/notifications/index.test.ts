@@ -1,11 +1,6 @@
 import { SendNotificationOhsUseCaseSpy } from "../../test-doubles";
-import {
-    LOCALES,
-    NOTIFICATION_CHANNEL,
-    NOTIFICATION_CODES,
-    NOTIFICATION_VARIABLES,
-    NotificationApiImpl,
-} from "./index";
+import { NotificationApiImpl } from "./impl";
+import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES, NOTIFICATION_VARIABLES } from "./index";
 import { SendNotificationDto } from "./result.dto";
 
 jest.mock("sanitize-html", () => jest.fn((html: string) => html));

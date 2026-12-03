@@ -1,8 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 
-import { CreateAuditEventInput, CreateAuditEventOhsUseCase } from "../../application/use-cases-ohs";
+import { CreateAuditEventOhsUseCase } from "../../application/use-cases-ohs";
 import { AUDIT_STATUS } from "../../domain/types";
 import { AuditApi } from "./contract";
+import { type CreateAuditEventResultDto } from "./result.dto";
 
 @Injectable()
 export class AuditApiImpl extends AuditApi {
@@ -12,7 +13,7 @@ export class AuditApiImpl extends AuditApi {
         super();
     }
 
-    public record(input: CreateAuditEventInput): void {
+    public record(input: CreateAuditEventResultDto): void {
         this.createAuditEventOhsUseCase.execute(input).catch((error: unknown) => {
             this.logger.error(
                 `Failed to record audit event: ${input.action}`,
@@ -21,7 +22,7 @@ export class AuditApiImpl extends AuditApi {
         });
     }
 
-    public recordWithFn<T>(input: Omit<CreateAuditEventInput, "status">, fn: () => Promise<T>): Promise<T> {
+    public recordWithFn<T>(input: Omit<CreateAuditEventResultDto, "status">, fn: () => Promise<T>): Promise<T> {
         return fn()
             .then((result) => {
                 this.createAuditEventOhsUseCase
@@ -37,5 +38,3 @@ export class AuditApiImpl extends AuditApi {
             });
     }
 }
-
-export { type CreateAuditEventInput };

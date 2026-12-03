@@ -5,12 +5,9 @@ import { TenantModule } from "@/core/tenant/tenant.module";
 import { PermissionChecker } from "@/shared/authorization";
 import { DomainStatusRegistry } from "@/shared/http";
 
-import {
-    AuthorizationPolicyApi,
-    AuthorizationPolicyApiImpl,
-    AuthorizationRoleApi,
-    AuthorizationRoleApiImpl,
-} from "./api";
+import { AuthorizationPolicyApi, AuthorizationRoleApi } from "./api";
+import { AuthorizationPolicyApiImpl } from "./api/policy/impl";
+import { AuthorizationRoleApiImpl } from "./api/role/impl";
 import {
     AssignPermissionsToRoleUseCase,
     AssociateRolesToTenantUseCase,

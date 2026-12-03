@@ -5,7 +5,8 @@ import { AuthorizationModule } from "@/core/authorization/authorization.module";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
-import { UserApi, UserApiImpl } from "./api";
+import { UserApi } from "./api";
+import { UserApiImpl } from "./api/user/impl";
 import { ListUsersUseCase, ReactivateUserUseCase, SuspendUserUseCase } from "./application/use-cases";
 import { DeleteUserOhsUseCase, GetUserByIdOhsUseCase, RegisterUserOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";

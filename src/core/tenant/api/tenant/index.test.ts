@@ -3,7 +3,8 @@ import { RESOURCE_STATUS } from "@/types/index";
 import { Tenant } from "../../domain/entities";
 import { TENANT_TYPE } from "../../domain/types";
 import { GetTenantOhsUseCaseSpy, ListTenantsOhsUseCaseSpy } from "../../test-doubles";
-import { TenantApiImpl, TenantResultDto } from "./index";
+import { TenantApiImpl } from "./impl";
+import { TenantResultDto } from "./index";
 
 const makeTenant = (type: "PLATFORM" | "CUSTOMER" = "CUSTOMER") =>
     Tenant.restore({

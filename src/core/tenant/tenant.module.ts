@@ -78,6 +78,8 @@ import { InvitationController, TenantController, TenantLifecycleController } fro
 })
 export class TenantModule implements OnModuleInit {
     public onModuleInit(): void {
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.TENANT_NOT_FOUND, HttpStatus.NOT_FOUND);
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.INVITATION_NOT_FOUND, HttpStatus.NOT_FOUND);
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.TENANT_ALREADY_SUSPENDED, HttpStatus.CONFLICT);
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.TENANT_ALREADY_ACTIVE, HttpStatus.CONFLICT);
     }

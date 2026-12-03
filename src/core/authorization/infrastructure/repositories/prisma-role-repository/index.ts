@@ -22,7 +22,7 @@ export class PrismaRoleRepository extends RoleRepository {
     }
 
     public async update(role: Role): Promise<void> {
-        const result = await this.prisma.tenantClient.role.updateMany({
+        const result = await this.prisma.role.updateMany({
             where: { id: role.id, version: role.version },
             data: { ...RoleMapper.toPersistence(role), version: role.version + 1 },
         });
@@ -32,7 +32,7 @@ export class PrismaRoleRepository extends RoleRepository {
     }
 
     public async get(id: string): Promise<Role | null> {
-        const role = await this.prisma.tenantClient.role.findUnique({ where: { id } });
+        const role = await this.prisma.role.findUnique({ where: { id } });
         if (!role) {
             return null;
         }
@@ -45,12 +45,12 @@ export class PrismaRoleRepository extends RoleRepository {
     }
 
     public async list(): Promise<Role[]> {
-        const roles = await this.prisma.tenantClient.role.findMany();
+        const roles = await this.prisma.role.findMany();
         return roles.map((role) => RoleMapper.toDomain(role));
     }
 
     public async existsByCode(code: string): Promise<boolean> {
-        const role = await this.prisma.tenantClient.role.findUnique({ where: { code }, select: { id: true } });
+        const role = await this.prisma.role.findUnique({ where: { code }, select: { id: true } });
         return role !== null;
     }
 

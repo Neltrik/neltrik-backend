@@ -47,9 +47,9 @@ import {
 export class TenantRoleConfigurationController {
     constructor(
         private readonly createTenantRoleConfigurationUseCase: CreateTenantRoleConfigurationUseCase,
-        private readonly updateTenantRoleConfigurationUseCase: UpdateTenantRoleConfigurationUseCase,
         private readonly deleteTenantRoleConfigurationUseCase: DeleteTenantRoleConfigurationUseCase,
         private readonly listTenantRoleConfigurationUseCase: ListTenantRoleConfigurationUseCase,
+        private readonly updateTenantRoleConfigurationUseCase: UpdateTenantRoleConfigurationUseCase,
     ) {}
 
     @ApiOperation({

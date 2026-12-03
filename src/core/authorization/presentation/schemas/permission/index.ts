@@ -22,4 +22,5 @@ export const permissionParamsSchema = z.object({
 
 export const userHasPermissionQuerySchema = z.object({
     code: z.string().min(1, "Permission code is required"),
+    userId: z.uuid(),
 });

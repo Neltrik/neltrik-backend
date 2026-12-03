@@ -39,14 +39,14 @@ export class PrismaPermissionRepository extends PermissionRepository {
     }
 
     public async getByIds(ids: string[]): Promise<Permission[]> {
-        const permissions = await this.prisma.tenantClient.permission.findMany({
+        const permissions = await this.prisma.permission.findMany({
             where: { id: { in: ids } },
         });
         return permissions.map((permission) => PermissionMapper.toDomain(permission));
     }
 
     public async existsByCode(code: string): Promise<boolean> {
-        const permission = await this.prisma.tenantClient.permission.findUnique({
+        const permission = await this.prisma.permission.findUnique({
             where: { code },
             select: { id: true },
         });

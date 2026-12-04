@@ -1,34 +1,38 @@
 import { UnsupportedEmailProviderError } from "../../../domain/errors";
+import type { EmailSender } from "../../../domain/interfaces";
+import { EMAIL_PROVIDER } from "../../../domain/types";
 import type { NodemailerEmailSender } from "../../providers/email";
-import { EMAIL_PROVIDER, type EmailProvider, EmailSenderFactory } from "./";
+import { EmailSenderFactoryImpl } from "./index";
 
-describe("EmailSenderFactory", () => {
+describe("EmailSenderFactoryImpl", () => {
     const nodemailerEmailSender = {} as NodemailerEmailSender;
-    let factory: EmailSenderFactory;
+    let factory: EmailSenderFactoryImpl;
 
     beforeEach(() => {
-        factory = new EmailSenderFactory(nodemailerEmailSender);
+        factory = new EmailSenderFactoryImpl(nodemailerEmailSender);
     });
 
-    it("returns the Nodemailer adapter when provider is NODEMAILER", () => {
+    it("should return Nodemailer adapter when provider is NODEMAILER", () => {
         const result = factory.create(EMAIL_PROVIDER.NODEMAILER);
         expect(result).toBe(nodemailerEmailSender);
     });
 
-    it("throws UnsupportedEmailProviderError when provider is unknown", () => {
+    it("should throw UnsupportedEmailProviderError when provider is unknown", () => {
         expect(() => factory.create("UNKNOWN")).toThrow(UnsupportedEmailProviderError);
     });
 
-    it("throws UnsupportedEmailProviderError when provider is an empty string", () => {
+    it("should throw UnsupportedEmailProviderError when provider is an empty string", () => {
         expect(() => factory.create("")).toThrow(UnsupportedEmailProviderError);
     });
 
-    it("exports EMAIL_PROVIDER with the expected values", () => {
-        expect(EMAIL_PROVIDER.NODEMAILER).toBe("NODEMAILER");
+    it("should return an instance of EmailSender", () => {
+        const result: EmailSender = factory.create(EMAIL_PROVIDER.NODEMAILER);
+        expect(result).toBe(nodemailerEmailSender);
     });
 
-    it("allows EmailProvider to be used as a type", () => {
-        const provider: EmailProvider = EMAIL_PROVIDER.NODEMAILER;
-        expect(factory.create(provider)).toBe(nodemailerEmailSender);
+    it("should return the same Nodemailer instance on multiple calls", () => {
+        const firstResult = factory.create(EMAIL_PROVIDER.NODEMAILER);
+        const secondResult = factory.create(EMAIL_PROVIDER.NODEMAILER);
+        expect(firstResult).toBe(secondResult);
     });
 });

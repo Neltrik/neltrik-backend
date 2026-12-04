@@ -2,11 +2,9 @@ import { Injectable } from "@nestjs/common";
 
 import { Notification } from "../../../domain/entities";
 import { NotificationNotFoundError, TemplateVariableMissingError } from "../../../domain/errors";
-import { NotificationRepository, TemplateRenderer } from "../../../domain/interfaces";
+import { EmailSenderFactory, NotificationRepository, TemplateRenderer } from "../../../domain/interfaces";
 import { extractVariables } from "../../../domain/template";
-import { NOTIFICATION_CHANNEL } from "../../../domain/types";
-import { EmailSenderFactory } from "../../../infrastructure/strategies";
-import { EMAIL_PROVIDER } from "../../../infrastructure/strategies/email-provider/types";
+import { EMAIL_PROVIDER, NOTIFICATION_CHANNEL } from "../../../domain/types";
 import { ResolveNotificationTemplateInternalUseCase } from "../../use-cases-internal";
 import type { SendNotificationJobsInput } from "./input";
 import type { SendNotificationJobsOutput } from "./output";

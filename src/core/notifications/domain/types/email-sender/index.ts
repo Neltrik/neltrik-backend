@@ -1,3 +1,10 @@
+export type EmailMessage = {
+    to: string;
+    subject: string;
+    body: string;
+    html?: string;
+};
+
 export const EMAIL_PROVIDER = {
     NODEMAILER: "NODEMAILER",
 } as const;

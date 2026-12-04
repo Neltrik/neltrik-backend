@@ -1,12 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
 import { UnsupportedEmailProviderError } from "../../../domain/errors";
+import { EmailSenderFactory } from "../../../domain/interfaces";
+import { EMAIL_PROVIDER } from "../../../domain/types";
 import { EmailSender, NodemailerEmailSender } from "../../providers/email";
-import { EMAIL_PROVIDER, EmailProvider } from "./types";
 
 @Injectable()
-export class EmailSenderFactory {
-    constructor(private readonly nodemailerEmailSender: NodemailerEmailSender) {}
+export class EmailSenderFactoryImpl extends EmailSenderFactory {
+    constructor(private readonly nodemailerEmailSender: NodemailerEmailSender) {
+        super();
+    }
 
     public create(provider: string): EmailSender {
         switch (provider) {
@@ -17,5 +20,3 @@ export class EmailSenderFactory {
         }
     }
 }
-
-export { EMAIL_PROVIDER, type EmailProvider };

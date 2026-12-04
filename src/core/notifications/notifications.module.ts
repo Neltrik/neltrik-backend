@@ -29,6 +29,7 @@ import {
 import { SendNotificationOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import {
+    EmailSenderFactory,
     NotificationPreferenceRepository,
     NotificationRepository,
     NotificationTemplateRepository,
@@ -42,7 +43,7 @@ import {
     PrismaNotificationRepository,
     PrismaNotificationTemplateRepository,
 } from "./infrastructure/repositories";
-import { EmailSenderFactory } from "./infrastructure/strategies";
+import { EmailSenderFactoryImpl } from "./infrastructure/strategies";
 import {
     NotificationController,
     NotificationPreferenceController,
@@ -79,8 +80,11 @@ import {
         ResolveNotificationTemplateInternalUseCase,
         SendNotificationOhsUseCase,
         NodemailerEmailSender,
-        EmailSenderFactory,
         SendNotificationHandler,
+        {
+            provide: EmailSenderFactory,
+            useClass: EmailSenderFactoryImpl,
+        },
         {
             provide: NotificationApi,
             useClass: NotificationApiImpl,

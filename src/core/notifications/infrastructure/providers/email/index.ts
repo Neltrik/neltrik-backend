@@ -4,7 +4,8 @@ import * as nodemailer from "nodemailer";
 
 import { env } from "@/config/env";
 
-import { EmailMessage, EmailSender } from "./contracts";
+import { EmailSender } from "../../../domain/interfaces";
+import { EmailMessage } from "../../../domain/types";
 
 @Injectable()
 export class NodemailerEmailSender extends EmailSender {

@@ -6,13 +6,16 @@ import { randomUUID } from "crypto";
 import { env } from "@/config/env";
 import { MAX_AGE } from "@/shared/auth";
 
-import { AccessTokenPayload } from "./type";
+import { AuthenticationTokenProvider } from "../../../domain/interfaces";
+import { AccessTokenPayload } from "../../../domain/types";
 
 @Injectable()
-export class TokenProvider {
+export class TokenProvider extends AuthenticationTokenProvider {
     private readonly refreshTokenSaltRounds = 10;
 
-    constructor(private readonly jwtService: JwtService) {}
+    constructor(private readonly jwtService: JwtService) {
+        super();
+    }
 
     public async generateAccessToken(payload: AccessTokenPayload): Promise<string> {
         const token: string = await this.jwtService.signAsync({

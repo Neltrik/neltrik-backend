@@ -71,9 +71,9 @@ describe("LoginUseCase", () => {
             idGenerator,
             accountRepository,
             sessionRepository,
-            sha256Hasher,
-            tokenProvider,
             strategyFactory,
+            tokenProvider,
+            sha256Hasher,
         );
         return {
             useCase,

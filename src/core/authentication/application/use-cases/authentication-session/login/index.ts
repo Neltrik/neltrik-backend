@@ -6,10 +6,14 @@ import { IdGenerator } from "@/shared/id-generator";
 
 import { AuthenticationSession } from "../../../../domain/entities";
 import { AuthenticationAccountNotFoundError, InvalidCredentialsError } from "../../../../domain/errors";
-import { AuthenticationAccountRepository, AuthenticationSessionRepository } from "../../../../domain/interfaces";
+import {
+    AuthenticationAccountRepository,
+    AuthenticationSessionRepository,
+    AuthenticationStrategyFactory,
+    AuthenticationTokenProvider,
+    Sha256HasherProvider,
+} from "../../../../domain/interfaces";
 import { ExpirationDate } from "../../../../domain/value-objects";
-import { Sha256Hasher, TokenProvider } from "../../../../infrastructure/providers";
-import { ProviderAuthenticationStrategyFactory } from "../../../../infrastructure/strategies";
 import { type LoginInput } from "./input";
 import { type LoginOutput } from "./output";
 
@@ -21,9 +25,9 @@ export class LoginUseCase {
         private readonly idGenerator: IdGenerator,
         private readonly accountRepository: AuthenticationAccountRepository,
         private readonly sessionRepository: AuthenticationSessionRepository,
-        private readonly sha256Hasher: Sha256Hasher,
-        private readonly tokenProvider: TokenProvider,
-        private readonly strategyFactory: ProviderAuthenticationStrategyFactory,
+        private readonly strategyFactory: AuthenticationStrategyFactory,
+        private readonly tokenProvider: AuthenticationTokenProvider,
+        private readonly sha256Hasher: Sha256HasherProvider,
     ) {}
 
     public async execute(input: LoginInput): Promise<LoginOutput> {

@@ -1,14 +1,13 @@
 import { Injectable } from "@nestjs/common";
 
 import { InvalidRefreshTokenError } from "../../../../domain/errors";
-import { AuthenticationSessionRepository } from "../../../../domain/interfaces";
-import { Sha256Hasher } from "../../../../infrastructure/providers";
+import { AuthenticationSessionRepository, Sha256HasherProvider } from "../../../../domain/interfaces";
 
 @Injectable()
 export class LogoutUseCase {
     constructor(
         private readonly sessionRepository: AuthenticationSessionRepository,
-        private readonly sha256Hasher: Sha256Hasher,
+        private readonly sha256Hasher: Sha256HasherProvider,
     ) {}
 
     public async execute(refreshToken: string | undefined): Promise<void> {

@@ -32,8 +32,11 @@ import {
     AuthenticationAccountRepository,
     AuthenticationSessionRepository,
     AuthenticationStrategyFactory,
+    AuthenticationTokenProvider,
     EmailVerificationRepository,
+    PasswordHasherProvider,
     PasswordResetRepository,
+    Sha256HasherProvider,
 } from "./domain/interfaces";
 import { PasswordHasher, SessionValidatorProvider, Sha256Hasher, TokenProvider } from "./infrastructure/providers";
 import {
@@ -80,9 +83,18 @@ import {
             provide: AuthenticationStrategyFactory,
             useClass: ProviderAuthenticationStrategyFactory,
         },
-        PasswordHasher,
-        Sha256Hasher,
-        TokenProvider,
+        {
+            provide: PasswordHasherProvider,
+            useClass: PasswordHasher,
+        },
+        {
+            provide: AuthenticationTokenProvider,
+            useClass: TokenProvider,
+        },
+        {
+            provide: Sha256HasherProvider,
+            useClass: Sha256Hasher,
+        },
         {
             provide: AuthenticationAccountRepository,
             useClass: PrismaAuthenticationAccountRepository,

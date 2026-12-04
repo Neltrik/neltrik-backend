@@ -9,9 +9,13 @@ import {
     SessionExpiredError,
     SessionRevokedError,
 } from "../../../../domain/errors";
-import { AuthenticationAccountRepository, AuthenticationSessionRepository } from "../../../../domain/interfaces";
+import {
+    AuthenticationAccountRepository,
+    AuthenticationSessionRepository,
+    AuthenticationTokenProvider,
+    Sha256HasherProvider,
+} from "../../../../domain/interfaces";
 import { ExpirationDate } from "../../../../domain/value-objects";
-import { Sha256Hasher, TokenProvider } from "../../../../infrastructure/providers";
 import { type RefreshTokenOutput } from "./output";
 
 @Injectable()
@@ -21,8 +25,8 @@ export class RefreshTokenUseCase {
         private readonly csrfTokenProvider: CsrfTokenProvider,
         private readonly accountRepository: AuthenticationAccountRepository,
         private readonly sessionRepository: AuthenticationSessionRepository,
-        private readonly sha256Hasher: Sha256Hasher,
-        private readonly tokenProvider: TokenProvider,
+        private readonly tokenProvider: AuthenticationTokenProvider,
+        private readonly sha256Hasher: Sha256HasherProvider,
     ) {}
 
     public async execute(refreshToken: string | undefined): Promise<RefreshTokenOutput> {

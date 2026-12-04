@@ -6,10 +6,10 @@ import { AuthenticationAccountNotFoundError, PasswordResetNotFoundError } from "
 import {
     AuthenticationAccountRepository,
     AuthenticationSessionRepository,
+    PasswordHasherProvider,
     PasswordResetRepository,
 } from "../../../../domain/interfaces";
 import { PasswordHash, TokenHash } from "../../../../domain/value-objects";
-import { PasswordHasher } from "../../../../infrastructure/providers";
 import { ResetPasswordInput } from "./input";
 
 @Injectable()
@@ -18,8 +18,8 @@ export class ResetPasswordUseCase {
         private readonly transactionManager: TransactionManager,
         private readonly accountRepository: AuthenticationAccountRepository,
         private readonly sessionRepository: AuthenticationSessionRepository,
+        private readonly passwordHasher: PasswordHasherProvider,
         private readonly passwordResetRepository: PasswordResetRepository,
-        private readonly passwordHasher: PasswordHasher,
     ) {}
 
     public async execute(input: ResetPasswordInput): Promise<void> {

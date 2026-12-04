@@ -8,9 +8,12 @@ import { SagaOrchestrator, type SagaStep } from "@/shared/saga";
 
 import { AuthenticationAccount } from "../../../../domain/entities";
 import { EmailMismatchError } from "../../../../domain/errors";
-import { AuthenticationAccountRepository } from "../../../../domain/interfaces";
+import {
+    AuthenticationAccountRepository,
+    AuthenticationStrategyFactory,
+    type ProviderAuthenticationStrategy,
+} from "../../../../domain/interfaces";
 import { PasswordHash } from "../../../../domain/value-objects";
-import { ProviderAuthenticationStrategyFactory } from "../../../../infrastructure/strategies";
 import { type RegisterInput } from "./input";
 import { type RegisterOutput } from "./output";
 import type { RegisterSagaContext, RegisterStepResult } from "./types";
@@ -23,7 +26,7 @@ export class RegisterUseCase {
         private readonly invitationApi: InvitationApi,
         private readonly idGenerator: IdGenerator,
         private readonly accountRepository: AuthenticationAccountRepository,
-        private readonly strategyFactory: ProviderAuthenticationStrategyFactory,
+        private readonly strategyFactory: AuthenticationStrategyFactory,
     ) {}
 
     public async execute(input: RegisterInput): Promise<RegisterOutput> {
@@ -88,7 +91,7 @@ export class RegisterUseCase {
 
     private createAccountStep(
         input: RegisterInput,
-        strategy: ReturnType<ProviderAuthenticationStrategyFactory["create"]>,
+        strategy: ProviderAuthenticationStrategy,
         now: Date,
     ): SagaStep<RegisterStepResult> {
         return {

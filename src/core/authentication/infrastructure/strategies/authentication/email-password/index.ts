@@ -3,7 +3,7 @@ import * as bcrypt from "bcrypt";
 
 import { AuthenticationAccount } from "../../../../domain/entities";
 import { InvalidCredentialsError } from "../../../../domain/errors";
-import { ProviderAuthenticationStrategy, UserProfile } from "../contract";
+import { ProviderAuthenticationStrategy, UserProfile } from "../../../../domain/interfaces";
 import { isEmailPasswordCredentials } from "./type-guard";
 
 @Injectable()

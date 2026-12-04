@@ -1,5 +1,6 @@
 import { CsrfTokenProvider } from "@/shared/auth/providers";
 
+import { PasswordHasherProvider } from "../../domain/interfaces";
 import { Sha256Hasher, TokenProvider } from "../../infrastructure/providers";
 import { EmailPasswordProviderStrategy, ProviderAuthenticationStrategyFactory } from "../../infrastructure/strategies";
 
@@ -37,6 +38,11 @@ export class Sha256HasherSpy extends Sha256Hasher {
     }
 
     public override hash = jest.fn();
+}
+
+export class HasherSpy extends PasswordHasherProvider {
+    public hash = jest.fn<Promise<string>, [string]>();
+    public compare = jest.fn<Promise<boolean>, [string, string]>();
 }
 
 export class CsrfTokenProviderSpy extends CsrfTokenProvider {

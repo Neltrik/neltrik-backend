@@ -73,8 +73,8 @@ describe("RefreshTokenUseCase", () => {
             csrfTokenProvider,
             accountRepository,
             sessionRepository,
-            sha256Hasher,
             tokenProvider,
+            sha256Hasher,
         );
         return {
             useCase,

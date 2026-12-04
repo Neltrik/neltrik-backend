@@ -13,3 +13,7 @@ export abstract class ProviderAuthenticationStrategy {
         passwordHash: string | null;
     }>;
 }
+
+export abstract class AuthenticationStrategyFactory {
+    public abstract create(provider: string): ProviderAuthenticationStrategy;
+}

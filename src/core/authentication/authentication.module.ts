@@ -31,8 +31,12 @@ import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import {
     AuthenticationAccountRepository,
     AuthenticationSessionRepository,
+    AuthenticationStrategyFactory,
+    AuthenticationTokenProvider,
     EmailVerificationRepository,
+    PasswordHasherProvider,
     PasswordResetRepository,
+    Sha256HasherProvider,
 } from "./domain/interfaces";
 import { PasswordHasher, SessionValidatorProvider, Sha256Hasher, TokenProvider } from "./infrastructure/providers";
 import {
@@ -75,10 +79,22 @@ import {
         ValidateEmailVerificationUseCase,
         ValidateSessionUseCase,
         EmailPasswordProviderStrategy,
-        ProviderAuthenticationStrategyFactory,
-        PasswordHasher,
-        Sha256Hasher,
-        TokenProvider,
+        {
+            provide: AuthenticationStrategyFactory,
+            useClass: ProviderAuthenticationStrategyFactory,
+        },
+        {
+            provide: PasswordHasherProvider,
+            useClass: PasswordHasher,
+        },
+        {
+            provide: AuthenticationTokenProvider,
+            useClass: TokenProvider,
+        },
+        {
+            provide: Sha256HasherProvider,
+            useClass: Sha256Hasher,
+        },
         {
             provide: AuthenticationAccountRepository,
             useClass: PrismaAuthenticationAccountRepository,

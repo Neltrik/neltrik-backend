@@ -42,8 +42,8 @@ describe("ResetPasswordUseCase", () => {
             transactionManager,
             accountRepository,
             sessionRepository,
-            passwordResetRepository,
             passwordHasher,
+            passwordResetRepository,
         );
         return {
             useCase,

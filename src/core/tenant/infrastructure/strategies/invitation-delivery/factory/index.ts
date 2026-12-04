@@ -1,12 +1,14 @@
 import { Injectable } from "@nestjs/common";
 
 import { UnsupportedDeliveryMechanismError } from "../../../../domain/errors/invitation";
-import { InvitationDeliveryStrategy } from "../contracts";
+import { InvitationDeliveryStrategy, InvitationDeliveryStrategyFactory } from "../../../../domain/interfaces";
 import { ManualStrategy } from "../manual";
 
 @Injectable()
-export class InvitationDeliveryStrategyFactory {
-    constructor(private readonly manualStrategy: ManualStrategy) {}
+export class InvitationDeliveryStrategyFactoryImpl extends InvitationDeliveryStrategyFactory {
+    constructor(private readonly manualStrategy: ManualStrategy) {
+        super();
+    }
 
     public create(mechanism: string): InvitationDeliveryStrategy {
         switch (mechanism) {

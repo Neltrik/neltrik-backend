@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { InvitationDeliveryResult, SyncInvitationDeliveryStrategy } from "../contracts";
+import { InvitationDeliveryResult, SyncInvitationDeliveryStrategy } from "../../../../domain/interfaces";
 import { MagicLinkGeneratorService } from "../magic-link-generator.service";
 
 @Injectable()

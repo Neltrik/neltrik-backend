@@ -4,7 +4,7 @@ import type { IdGenerator } from "@/shared/id-generator";
 import { Invitation, Tenant } from "../../../../domain/entities";
 import { InvitationAlreadyExistsError, TenantNotFoundError } from "../../../../domain/errors";
 import { ExpirationDate, Recipient, Token } from "../../../../domain/value-objects";
-import { InvitationDeliveryStrategyFactory, ManualStrategy } from "../../../../infrastructure/strategies";
+import { InvitationDeliveryStrategyFactoryImpl, ManualStrategy } from "../../../../infrastructure/strategies";
 import { InvitationRepositorySpy, TenantRepositorySpy } from "../../../../test-doubles";
 import { CreateInvitationUseCase } from "./index";
 import type { CreateInvitationInput } from "./input";
@@ -56,7 +56,7 @@ describe("CreateInvitationUseCase", () => {
             generate: generateMagicLinkMock,
         };
         const manualStrategy = new ManualStrategy(magicLinkGenerator);
-        const strategyFactory = new InvitationDeliveryStrategyFactory(manualStrategy);
+        const strategyFactory = new InvitationDeliveryStrategyFactoryImpl(manualStrategy);
         const generateMock = jest
             .fn()
             .mockReturnValueOnce("invitation-id")
@@ -64,9 +64,9 @@ describe("CreateInvitationUseCase", () => {
         const idGenerator = { generate: generateMock } satisfies IdGenerator;
         const useCase = new CreateInvitationUseCase(
             idGenerator,
+            strategyFactory,
             invitationRepository,
             tenantRepository,
-            strategyFactory,
         );
         return { useCase, invitationRepository, tenantRepository, generateMock, generateMagicLinkMock };
     };

@@ -5,9 +5,12 @@ import { IdGenerator } from "@/shared/id-generator";
 
 import { Invitation } from "../../../../domain/entities";
 import { InvitationAlreadyExistsError, TenantNotFoundError } from "../../../../domain/errors";
-import { InvitationRepository, TenantRepository } from "../../../../domain/interfaces";
+import {
+    InvitationDeliveryStrategyFactory,
+    InvitationRepository,
+    TenantRepository,
+} from "../../../../domain/interfaces";
 import { ExpirationDate, Recipient, Token } from "../../../../domain/value-objects";
-import { InvitationDeliveryStrategyFactory } from "../../../../infrastructure/strategies";
 import { type CreateInvitationInput } from "./input";
 import { CreateInvitationOutput } from "./output";
 
@@ -15,9 +18,9 @@ import { CreateInvitationOutput } from "./output";
 export class CreateInvitationUseCase {
     constructor(
         private readonly idGenerator: IdGenerator,
+        private readonly strategyFactory: InvitationDeliveryStrategyFactory,
         private readonly invitationRepository: InvitationRepository,
         private readonly tenantRepository: TenantRepository,
-        private readonly strategyFactory: InvitationDeliveryStrategyFactory,
     ) {}
 
     public async execute(input: CreateInvitationInput): Promise<CreateInvitationOutput> {

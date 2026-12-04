@@ -28,10 +28,10 @@ import {
     ValidateInvitationOhsUseCase,
 } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors/messages";
-import { InvitationRepository, TenantRepository } from "./domain/interfaces";
+import { InvitationDeliveryStrategyFactory, InvitationRepository, TenantRepository } from "./domain/interfaces";
 import { PrismaInvitationRepository, PrismaTenantRepository } from "./infrastructure/repositories";
 import {
-    InvitationDeliveryStrategyFactory,
+    InvitationDeliveryStrategyFactoryImpl,
     MagicLinkGeneratorService,
     ManualStrategy,
 } from "./infrastructure/strategies";
@@ -55,9 +55,12 @@ import { InvitationController, TenantController, TenantLifecycleController } fro
         ListTenantsOhsUseCase,
         ValidateInvitationOhsUseCase,
         SlugGenerator,
-        InvitationDeliveryStrategyFactory,
         MagicLinkGeneratorService,
         ManualStrategy,
+        {
+            provide: InvitationDeliveryStrategyFactory,
+            useClass: InvitationDeliveryStrategyFactoryImpl,
+        },
         {
             provide: InvitationApi,
             useClass: InvitationApiImpl,

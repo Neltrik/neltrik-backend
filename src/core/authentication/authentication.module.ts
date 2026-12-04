@@ -31,6 +31,7 @@ import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import {
     AuthenticationAccountRepository,
     AuthenticationSessionRepository,
+    AuthenticationStrategyFactory,
     EmailVerificationRepository,
     PasswordResetRepository,
 } from "./domain/interfaces";
@@ -75,7 +76,10 @@ import {
         ValidateEmailVerificationUseCase,
         ValidateSessionUseCase,
         EmailPasswordProviderStrategy,
-        ProviderAuthenticationStrategyFactory,
+        {
+            provide: AuthenticationStrategyFactory,
+            useClass: ProviderAuthenticationStrategyFactory,
+        },
         PasswordHasher,
         Sha256Hasher,
         TokenProvider,

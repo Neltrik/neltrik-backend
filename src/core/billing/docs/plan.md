@@ -14,7 +14,8 @@ Un `Plan` no conoce el significado de negocio de los recursos que limita (storag
 
 | Campo            | Descripción                                                          |
 | ---------------- | -------------------------------------------------------------------- |
-| `id`             | Identificador único del plan (ej: `free`, `pro`, `enterprise`).      |
+| `id`             | Identificador único del plan (UUID).                                 |
+| `code`           | Código semántico del plan (ej: free, pro, enterprise).               |
 | `name`           | Nombre legible del plan.                                             |
 | `storageBytes`   | Límite de storage en bytes (`null` = ilimitado).                     |
 | `maxUsers`       | Máximo de usuarios (`null` = ilimitado).                             |
@@ -25,7 +26,8 @@ Un `Plan` no conoce el significado de negocio de los recursos que limita (storag
 
 ### Consideraciones
 
-- Todo `Plan` posee un `id` único (ej: `free`, `pro`, `enterprise`).
+- Todo `Plan` posee un id único (UUID generado automáticamente).
+- Todo `Plan` posee un code único (ej: free, pro, enterprise).
 - Todo `Plan` posee un `name` válido (no vacío y con longitud definida).
 - Todo `Plan` define sus límites de recursos (`storageBytes`, `maxUsers`, `emailsPerMonth`).
 - Todo `Plan` puede indicar si es el plan por defecto para nuevos `Tenants`.
@@ -77,7 +79,8 @@ Tenant
 
 ### 4.1 Creación
 
-- El `Plan` debe poseer un `id` único (no vacío, formato simple).
+- El `Plan` debe poseer un `code` único (no vacío, formato simple).
+- No puede existir más de un `Plan` con el mismo code.
 - El `Plan` debe poseer un `name` no vacío (entre 1 y 100 caracteres).
 - El `Plan` debe definir sus límites de recursos (`storageBytes`, `maxUsers`, `emailsPerMonth`), los cuales pueden ser un valor válido o `null` (`null` = ilimitado).
 - Si `storageBytes` no es `null`, debe ser un valor no negativo.
@@ -85,7 +88,7 @@ Tenant
 - Si `emailsPerMonth` no es `null`, debe ser un valor no negativo.
 - El `Plan` puede indicar si es el plan por defecto (`isDefault`).
 - Debe existir exactamente un `Plan` marcado como por defecto en la plataforma.
-- No puede existir más de un `Plan` con el mismo `id`.
+- No puede existir más de un `Plan` con el mismo `UUID`.
 
 ### 4.2 Gestión
 
@@ -107,6 +110,7 @@ Tenant
 
 Los siguientes campos pueden modificarse mediante casos de uso del dominio:
 
+- `code`
 - `name`
 - `storageBytes`
 - `maxUsers`
@@ -139,20 +143,22 @@ Nombre sugerido:
 
 ### 5.2 Columnas
 
-| Columna            | Tipo         | Null | Default | Observación                                          |
-| ------------------ | ------------ | ---- | ------- | ---------------------------------------------------- |
-| `id`               | VARCHAR(30)  | ❌   | —       | PK (ej: `free`, `pro`, `enterprise`)                 |
-| `name`             | VARCHAR(100) | ❌   | —       | Nombre legible del plan                              |
-| `storage_bytes`    | BIGINT       | ✅   | `NULL`  | Límite de storage en bytes (`null` = ilimitado)      |
-| `max_users`        | INTEGER      | ✅   | `NULL`  | Máximo de usuarios (`null` = ilimitado)              |
-| `emails_per_month` | INTEGER      | ✅   | `NULL`  | Máximo de emails por mes (`null` = ilimitado)        |
-| `is_default`       | BOOLEAN      | ❌   | `FALSE` | Indica si es el plan por defecto para nuevos Tenants |
-| `created_at`       | TIMESTAMP    | ❌   | `NOW()` | Fecha de creación                                    |
-| `updated_at`       | TIMESTAMP    | ❌   | `NOW()` | Fecha de última actualización                        |
+| Columna            | Tipo         | Null | Default             | Observación                                          |
+| ------------------ | ------------ | ---- | ------------------- | ---------------------------------------------------- |
+| `id`               | UUID         | ❌   | `gen_random_uuid()` | PK                                                   |
+| `code`             | VARCHAR(30)  | ❌   | `—`                 | Código semántico único (ej: free, pro, enterprise)   |
+| `name`             | VARCHAR(100) | ❌   | `—`                 | Nombre legible del plan                              |
+| `storage_bytes`    | BIGINT       | ✅   | `NULL`              | Límite de storage en bytes (`null` = ilimitado)      |
+| `max_users`        | INTEGER      | ✅   | `NULL`              | Máximo de usuarios (`null` = ilimitado)              |
+| `emails_per_month` | INTEGER      | ✅   | `NULL`              | Máximo de emails por mes (`null` = ilimitado)        |
+| `is_default`       | BOOLEAN      | ❌   | `FALSE`             | Indica si es el plan por defecto para nuevos Tenants |
+| `created_at`       | TIMESTAMP    | ❌   | `NOW()`             | Fecha de creación                                    |
+| `updated_at`       | TIMESTAMP    | ❌   | `NOW()`             | Fecha de última actualización                        |
 
 ### 5.3 Restricciones
 
-- `id` es la clave primaria (string semántico, no UUID).
+- `id` es la clave primaria (UUID generado automáticamente).
+- `code` es obligatorio, único y sigue un formato simple (minúsculas, números, guiones).
 - `name` es obligatorio (no puede estar vacío, entre 1 y 100 caracteres).
 - `storage_bytes` es opcional; si no es `NULL`, debe ser un valor no negativo.
 - `max_users` es opcional; si no es `NULL`, debe ser un valor mayor o igual a 1.
@@ -164,5 +170,6 @@ Nombre sugerido:
 ### 5.4 Índices
 
 - `PK (id)`
+- `UNIQUE (code)`
 - `UNIQUE (is_default) WHERE is_default = TRUE` (índice parcial para garantizar un solo plan por defecto).
 - `INDEX (is_default)`

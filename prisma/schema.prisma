@@ -542,3 +542,43 @@ model Outbox {
   @@index([status, processedAt])
   @@map("outbox")
 }
+
+model Plan {
+  id             String   @id @db.Uuid
+  code           String   @db.VarChar(30)
+  name           String   @db.VarChar(100)
+  storageBytes   BigInt?
+  maxUsers       Int?
+  emailsPerMonth Int?
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenantSubscriptions TenantSubscription[]
+
+  @@unique([code])
+  @@index([isDefault])
+  @@map("plans")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model TenantSubscription {
+  id          String             @id @db.Uuid
+  tenantId    String             @map("tenant_id") @db.Uuid
+  planId      String             @map("plan_id") @db.Uuid
+  status      SubscriptionStatus @default(ACTIVE)
+  activatedAt DateTime           @default(now()) @map("activated_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([tenantId])
+  @@index([planId])
+  @@index([status])
+  @@map("tenant_subscriptions")
+}

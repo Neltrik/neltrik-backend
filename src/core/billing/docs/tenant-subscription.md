@@ -147,15 +147,15 @@ Nombre sugerido:
 
 ### 5.2 Columnas
 
-| Columna        | Tipo        | Null | Default             | Observación                                         |
-| -------------- | ----------- | ---- | ------------------- | --------------------------------------------------- |
-| `id`           | UUID        | ❌   | `gen_random_uuid()` | PK                                                  |
-| `tenant_id`    | UUID        | ❌   | —                   | Referencia al Tenant al que pertenece (obligatorio) |
-| `plan_id`      | VARCHAR(30) | ❌   | —                   | Referencia al Plan asignado (obligatorio)           |
-| `status`       | ENUM        | ❌   | `'ACTIVE'`          | Estado de la suscripción (`ACTIVE`, `SUSPENDED`)    |
-| `activated_at` | TIMESTAMP   | ❌   | `NOW()`             | Última transición al estado ACTIVE                  |
-| `created_at`   | TIMESTAMP   | ❌   | `NOW()`             | Fecha de creación                                   |
-| `updated_at`   | TIMESTAMP   | ❌   | `NOW()`             | Fecha de última actualización                       |
+| Columna        | Tipo      | Null | Default             | Observación                                         |
+| -------------- | --------- | ---- | ------------------- | --------------------------------------------------- |
+| `id`           | UUID      | ❌   | `gen_random_uuid()` | PK                                                  |
+| `tenant_id`    | UUID      | ❌   | —                   | Referencia al Tenant al que pertenece (obligatorio) |
+| `plan_id`      | UUID      | ❌   | —                   | Referencia al Plan asignado (obligatorio)           |
+| `status`       | ENUM      | ❌   | `'ACTIVE'`          | Estado de la suscripción (`ACTIVE`, `SUSPENDED`)    |
+| `activated_at` | TIMESTAMP | ❌   | `NOW()`             | Última transición al estado ACTIVE                  |
+| `created_at`   | TIMESTAMP | ❌   | `NOW()`             | Fecha de creación                                   |
+| `updated_at`   | TIMESTAMP | ❌   | `NOW()`             | Fecha de última actualización                       |
 
 ### 5.3 Restricciones
 
@@ -177,4 +177,4 @@ Nombre sugerido:
 - `INDEX (plan_id)`
 - `INDEX (status)`
 
-> **Nota:** La restricción de unicidad parcial (`tenant_id`) WHERE status = 'ACTIVE' garantiza que un Tenant no pueda tener dos suscripciones activas simultáneamente. Un Tenant puede tener múltiples suscripciones históricas (siempre y cuando solo una esté ACTIVE). El `plan_id` es un string semántico (ej: free, pro, enterprise) que referencia directamente al id de la tabla plans, manteniendo la coherencia con el diseño de la entidad Plan.
+> **Nota:** El `plan_id` es un UUID que referencia al id de la tabla plans. El identificador semántico del plan (ej: free, pro, enterprise) se encuentra en el campo code de la entidad `Plan`, manteniendo la coherencia con el diseño de la entidad `Plan`.

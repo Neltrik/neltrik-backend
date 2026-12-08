@@ -63,11 +63,11 @@ export class Plan {
 
     public update(params: {
         code?: PlanCode | undefined;
-        name?: string;
-        storageBytes?: number | null;
-        maxUsers?: number | null;
-        emailsPerMonth?: number | null;
-        isDefault?: boolean;
+        name?: string | undefined;
+        storageBytes?: number | undefined;
+        maxUsers?: number | undefined;
+        emailsPerMonth?: number | undefined;
+        isDefault?: boolean | undefined;
     }): void {
         if (params.code !== undefined) {
             this.ensureCodeIsValid(params.code);

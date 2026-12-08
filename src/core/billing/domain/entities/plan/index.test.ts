@@ -125,12 +125,15 @@ describe("Mutations & State Transitions", () => {
         expect(() => plan.update({ emailsPerMonth: -1 })).toThrow(InvalidPlanEmailsPerMonthError);
     });
 
-    it("should allow setting limits to null", () => {
+    it("should preserve limits when undefined is provided", () => {
         const plan = Plan.restore(createProps());
-        plan.update({ storageBytes: null, maxUsers: null, emailsPerMonth: null });
-        expect(plan.storageBytes).toBeNull();
-        expect(plan.maxUsers).toBeNull();
-        expect(plan.emailsPerMonth).toBeNull();
+        const storageBytes = plan.storageBytes;
+        const maxUsers = plan.maxUsers;
+        const emailsPerMonth = plan.emailsPerMonth;
+        plan.update({ storageBytes: undefined, maxUsers: undefined, emailsPerMonth: undefined });
+        expect(plan.storageBytes).toBe(storageBytes);
+        expect(plan.maxUsers).toBe(maxUsers);
+        expect(plan.emailsPerMonth).toBe(emailsPerMonth);
     });
 
     it.each(Object.values(PLAN_CODE) as PlanCode[])("should accept code %s", (code) => {

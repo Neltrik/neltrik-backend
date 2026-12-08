@@ -7,7 +7,7 @@ export type PlanCode = (typeof PLAN_CODE)[keyof typeof PLAN_CODE];
 
 export type PlanProps = {
     id: string;
-    code: string;
+    code: PlanCode;
     name: string;
     storageBytes: number | null;
     maxUsers: number | null;

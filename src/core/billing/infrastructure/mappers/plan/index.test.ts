@@ -8,7 +8,7 @@ const createProps = (): PlanProps => {
     const createdAt = new Date("2025-01-01T00:00:00.000Z");
     return {
         id: "plan-id",
-        code: "basic",
+        code: "free",
         name: "Plan Básico",
         storageBytes: 1073741824,
         maxUsers: 5,

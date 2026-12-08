@@ -5,7 +5,7 @@ import {
     InvalidPlanNameError,
     InvalidPlanStorageBytesError,
 } from "../../errors";
-import type { PlanProps } from "../../types";
+import { PLAN_CODE, type PlanCode, type PlanProps } from "../../types";
 
 export class Plan {
     private props: PlanProps;
@@ -27,14 +27,9 @@ export class Plan {
         return new Plan(props);
     }
 
-    private ensureCodeIsValid(code: string): void {
-        if (!code || code.trim().length === 0) {
-            throw new InvalidPlanCodeError();
-        }
-        if (code.length > 30) {
-            throw new InvalidPlanCodeError();
-        }
-        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code)) {
+    private ensureCodeIsValid(code: PlanCode): void {
+        const allowedCodes = Object.values(PLAN_CODE);
+        if (!allowedCodes.includes(code)) {
             throw new InvalidPlanCodeError();
         }
     }
@@ -67,7 +62,7 @@ export class Plan {
     }
 
     public update(params: {
-        code?: string;
+        code?: PlanCode | undefined;
         name?: string;
         storageBytes?: number | null;
         maxUsers?: number | null;

@@ -1,3 +1,4 @@
+export * from "./code-already-exists";
 export * from "./invalid-code";
 export * from "./invalid-emails-per-month";
 export * from "./invalid-max-users";

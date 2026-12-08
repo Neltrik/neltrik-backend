@@ -1,12 +1,17 @@
 import { Module } from "@nestjs/common";
 
-import { CreatePlanUseCase } from "./application/use-cases";
+import { CreatePlanUseCase, GetPlanUseCase, ListPlansUseCase, UpdatePlanUseCase } from "./application/use-cases";
+import { GetPlanLimitsOhsUseCase } from "./application/use-cases-ohs";
 import { PlanRepository } from "./domain/interfaces";
 import { PrismaPlanRepository } from "./infrastructure/repositories";
 
 @Module({
     providers: [
         CreatePlanUseCase,
+        GetPlanUseCase,
+        ListPlansUseCase,
+        UpdatePlanUseCase,
+        GetPlanLimitsOhsUseCase,
         {
             provide: PlanRepository,
             useClass: PrismaPlanRepository,

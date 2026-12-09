@@ -4,8 +4,10 @@ import { CreatePlanUseCase, GetPlanUseCase, ListPlansUseCase, UpdatePlanUseCase 
 import { GetPlanLimitsOhsUseCase } from "./application/use-cases-ohs";
 import { PlanRepository } from "./domain/interfaces";
 import { PrismaPlanRepository } from "./infrastructure/repositories";
+import { PlanController } from "./presentation/controllers";
 
 @Module({
+    controllers: [PlanController],
     providers: [
         CreatePlanUseCase,
         GetPlanUseCase,

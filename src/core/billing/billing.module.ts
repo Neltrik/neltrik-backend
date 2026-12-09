@@ -1,7 +1,10 @@
-import { Module } from "@nestjs/common";
+import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
+
+import { DomainStatusRegistry } from "@/shared/http";
 
 import { CreatePlanUseCase, GetPlanUseCase, ListPlansUseCase, UpdatePlanUseCase } from "./application/use-cases";
 import { GetPlanLimitsOhsUseCase } from "./application/use-cases-ohs";
+import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { PlanRepository } from "./domain/interfaces";
 import { PrismaPlanRepository } from "./infrastructure/repositories";
 import { PlanController } from "./presentation/controllers";
@@ -20,4 +23,9 @@ import { PlanController } from "./presentation/controllers";
         },
     ],
 })
-export class BillingModule {}
+export class BillingModule implements OnModuleInit {
+    public onModuleInit(): void {
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.PLAN_CODE_ALREADY_EXISTS, HttpStatus.CONFLICT);
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.PLAN_NOT_FOUND, HttpStatus.NOT_FOUND);
+    }
+}

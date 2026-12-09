@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
 
-import { FindManyAuditEventsParams } from "@/core/audit/domain/types";
 import { PrismaService } from "@/prisma/index";
 import { withPaginationArgs } from "@/shared/pagination";
 
 import { AuditEvent } from "../../../domain/entities";
 import { AuditEventRepository } from "../../../domain/interfaces";
+import { FindManyAuditEventsParams } from "../../../domain/types";
 import { AuditEventMapper } from "../../mappers";
 
 @Injectable()

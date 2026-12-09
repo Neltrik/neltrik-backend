@@ -5,8 +5,8 @@ import { DomainStatusRegistry } from "@/shared/http";
 import { CreatePlanUseCase, GetPlanUseCase, ListPlansUseCase, UpdatePlanUseCase } from "./application/use-cases";
 import { GetPlanLimitsOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
-import { PlanRepository } from "./domain/interfaces";
-import { PrismaPlanRepository } from "./infrastructure/repositories";
+import { PlanRepository, TenantSubscriptionRepository } from "./domain/interfaces";
+import { PrismaPlanRepository, PrismaTenantSubscriptionRepository } from "./infrastructure/repositories";
 import { PlanController } from "./presentation/controllers";
 
 @Module({
@@ -20,6 +20,10 @@ import { PlanController } from "./presentation/controllers";
         {
             provide: PlanRepository,
             useClass: PrismaPlanRepository,
+        },
+        {
+            provide: TenantSubscriptionRepository,
+            useClass: PrismaTenantSubscriptionRepository,
         },
     ],
 })

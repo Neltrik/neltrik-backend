@@ -8,6 +8,7 @@ import Redis from "ioredis";
 import { AuditModule } from "./core/audit/audit.module";
 import { AuthenticationModule } from "./core/authentication/authentication.module";
 import { AuthorizationModule } from "./core/authorization/authorization.module";
+import { BillingModule } from "./core/billing/billing.module";
 import { CompanyModule } from "./core/company/company.module";
 import { FileStorageModule } from "./core/file-storage/file-storage.module";
 import { IdentityModule } from "./core/identity/identity.module";
@@ -52,6 +53,7 @@ import { CompanyHeaderValidationMiddleware } from "./shared/zod";
         AuditModule,
         AuthenticationModule,
         AuthorizationModule,
+        BillingModule,
         CompanyModule,
         FileStorageModule,
         IdentityModule,

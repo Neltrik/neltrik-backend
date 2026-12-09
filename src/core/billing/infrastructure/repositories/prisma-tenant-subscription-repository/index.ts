@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { PrismaService } from "@/prisma/index";
+import { createOrGet, PrismaService } from "@/prisma/index";
 import { withPaginationArgs } from "@/shared/pagination";
 
 import { TenantSubscription } from "../../../domain/entities";
@@ -14,10 +14,15 @@ export class PrismaTenantSubscriptionRepository extends TenantSubscriptionReposi
         super();
     }
 
-    public async create(subscription: TenantSubscription): Promise<void> {
-        await this.prisma.tenantClient.tenantSubscription.create({
-            data: TenantSubscriptionMapper.toPersistence(subscription),
-        });
+    public async create(subscription: TenantSubscription): Promise<TenantSubscription> {
+        return createOrGet(
+            () =>
+                this.prisma.tenantClient.tenantSubscription.create({
+                    data: TenantSubscriptionMapper.toPersistence(subscription),
+                }),
+            () => this.findActiveByTenantId(subscription.tenantId),
+            (persistence) => TenantSubscriptionMapper.toDomain(persistence),
+        );
     }
 
     public async update(subscription: TenantSubscription): Promise<void> {

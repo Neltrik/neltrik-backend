@@ -2,7 +2,7 @@ import { type TenantSubscription } from "../../entities";
 import { type ListByTenantIdInput } from "../../types";
 
 export abstract class TenantSubscriptionRepository {
-    abstract create(subscription: TenantSubscription): Promise<void>;
+    abstract create(subscription: TenantSubscription): Promise<TenantSubscription>;
     abstract update(subscription: TenantSubscription): Promise<void>;
     abstract get(id: string): Promise<TenantSubscription | null>;
     abstract findByTenantId(tenantId: string): Promise<TenantSubscription | null>;

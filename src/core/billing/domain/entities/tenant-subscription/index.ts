@@ -17,14 +17,11 @@ export class TenantSubscription {
         this.props = props;
     }
 
-    public static create(
-        props: Omit<TenantSubscriptionProps, "status" | "activatedAt" | "updatedAt">,
-    ): TenantSubscription {
+    public static create(props: Omit<TenantSubscriptionProps, "status" | "activatedAt">): TenantSubscription {
         return new TenantSubscription({
             ...props,
             status: RESOURCE_STATUS.ACTIVE,
             activatedAt: props.createdAt,
-            updatedAt: props.createdAt,
         });
     }
 

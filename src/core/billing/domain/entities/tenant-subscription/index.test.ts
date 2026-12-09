@@ -6,7 +6,7 @@ import {
     TenantSubscriptionAlreadyActiveError,
     TenantSubscriptionAlreadySuspendedError,
 } from "../../errors";
-import { type TenantSubscriptionProps } from "../../types";
+import type { TenantSubscriptionProps } from "../../types";
 import { TenantSubscription } from "./index";
 
 const createProps = (): TenantSubscriptionProps => {
@@ -25,7 +25,7 @@ const createProps = (): TenantSubscriptionProps => {
 describe("TenantSubscription", () => {
     it("should create a tenant subscription", () => {
         const props = createProps();
-        const { status: _status, activatedAt: _activatedAt, updatedAt: _updatedAt, ...restProps } = props;
+        const { status: _status, activatedAt: _activatedAt, ...restProps } = props;
         const subscription = TenantSubscription.create(restProps);
         expect(subscription.id).toBe(props.id);
         expect(subscription.tenantId).toBe(props.tenantId);
@@ -33,7 +33,7 @@ describe("TenantSubscription", () => {
         expect(subscription.status).toBe(RESOURCE_STATUS.ACTIVE);
         expect(subscription.activatedAt).toBe(props.createdAt);
         expect(subscription.createdAt).toBe(props.createdAt);
-        expect(subscription.updatedAt).toBe(props.createdAt);
+        expect(subscription.updatedAt).toBe(props.updatedAt);
     });
 
     it("should restore a tenant subscription", () => {
@@ -72,16 +72,22 @@ describe("Validations", () => {
 
     it("should validate tenant ID when creating a subscription", () => {
         const props = createProps();
-        const { status: _status, activatedAt: _activatedAt, updatedAt: _updatedAt, ...restProps } = props;
+        const { status: _status, activatedAt: _activatedAt, ...restProps } = props;
         expect(() => TenantSubscription.create({ ...restProps, tenantId: "" })).toThrow(
+            InvalidTenantSubscriptionTenantIdError,
+        );
+        expect(() => TenantSubscription.create({ ...restProps, tenantId: "   " })).toThrow(
             InvalidTenantSubscriptionTenantIdError,
         );
     });
 
     it("should validate plan ID when creating a subscription", () => {
         const props = createProps();
-        const { status: _status, activatedAt: _activatedAt, updatedAt: _updatedAt, ...restProps } = props;
+        const { status: _status, activatedAt: _activatedAt, ...restProps } = props;
         expect(() => TenantSubscription.create({ ...restProps, planId: "" })).toThrow(
+            InvalidTenantSubscriptionPlanIdError,
+        );
+        expect(() => TenantSubscription.create({ ...restProps, planId: "   " })).toThrow(
             InvalidTenantSubscriptionPlanIdError,
         );
     });

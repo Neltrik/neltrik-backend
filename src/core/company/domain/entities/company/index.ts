@@ -1,10 +1,12 @@
+import { RESOURCE_STATUS, RESOURCE_STATUSES, type ResourceStatus } from "@/types/index";
+
 import {
     CompanyAlreadyActiveError,
     CompanyAlreadySuspendedError,
     InvalidCompanyNameError,
     InvalidCompanyStatusError,
 } from "../../errors";
-import { COMPANY_STATUS, COMPANY_STATUSES, type CompanyProps, type CompanyStatus } from "../../types";
+import { type CompanyProps } from "../../types";
 import { CompanySlug } from "../../value-objects";
 
 export class Company {
@@ -17,7 +19,7 @@ export class Company {
     }
 
     public static create(props: Omit<CompanyProps, "status" | "updatedAt">): Company {
-        return new Company({ ...props, status: COMPANY_STATUS.ACTIVE, updatedAt: props.createdAt });
+        return new Company({ ...props, status: RESOURCE_STATUS.ACTIVE, updatedAt: props.createdAt });
     }
 
     public static restore(props: CompanyProps): Company {
@@ -33,18 +35,18 @@ export class Company {
         }
     }
 
-    private ensureStatusIsValid(status: CompanyStatus): void {
-        if (!COMPANY_STATUSES.includes(status)) {
+    private ensureStatusIsValid(status: ResourceStatus): void {
+        if (!RESOURCE_STATUSES.includes(status)) {
             throw new InvalidCompanyStatusError();
         }
     }
 
     public isActive(): boolean {
-        return this.props.status === COMPANY_STATUS.ACTIVE;
+        return this.props.status === RESOURCE_STATUS.ACTIVE;
     }
 
     public isSuspended(): boolean {
-        return this.props.status === COMPANY_STATUS.SUSPENDED;
+        return this.props.status === RESOURCE_STATUS.SUSPENDED;
     }
 
     public canBeSuspended(): boolean {
@@ -59,7 +61,7 @@ export class Company {
         if (this.isSuspended()) {
             throw new CompanyAlreadySuspendedError();
         }
-        this.props.status = COMPANY_STATUS.SUSPENDED;
+        this.props.status = RESOURCE_STATUS.SUSPENDED;
         this.props.updatedAt = new Date();
     }
 
@@ -67,7 +69,7 @@ export class Company {
         if (this.isActive()) {
             throw new CompanyAlreadyActiveError();
         }
-        this.props.status = COMPANY_STATUS.ACTIVE;
+        this.props.status = RESOURCE_STATUS.ACTIVE;
         this.props.updatedAt = new Date();
     }
 
@@ -99,7 +101,7 @@ export class Company {
         return this.props.slug;
     }
 
-    public get status(): CompanyStatus {
+    public get status(): ResourceStatus {
         return this.props.status;
     }
 

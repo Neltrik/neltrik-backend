@@ -22,10 +22,10 @@ import {
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { PlanRepository, TenantSubscriptionRepository } from "./domain/interfaces";
 import { PrismaPlanRepository, PrismaTenantSubscriptionRepository } from "./infrastructure/repositories";
-import { PlanController } from "./presentation/controllers";
+import { PlanController, TenantSubscriptionController } from "./presentation/controllers";
 
 @Module({
-    controllers: [PlanController],
+    controllers: [PlanController, TenantSubscriptionController],
     providers: [
         ChangeTenantSubscriptionPlanUseCase,
         CreatePlanUseCase,
@@ -53,6 +53,9 @@ import { PlanController } from "./presentation/controllers";
 export class BillingModule implements OnModuleInit {
     public onModuleInit(): void {
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.PLAN_CODE_ALREADY_EXISTS, HttpStatus.CONFLICT);
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.TENANT_SUBSCRIPTION_ALREADY_ACTIVE, HttpStatus.CONFLICT);
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.TENANT_SUBSCRIPTION_ALREADY_SUSPENDED, HttpStatus.CONFLICT);
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.PLAN_NOT_FOUND, HttpStatus.NOT_FOUND);
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.TENANT_SUBSCRIPTION_NOT_FOUND, HttpStatus.NOT_FOUND);
     }
 }

@@ -18,11 +18,7 @@ export class TenantSubscription {
     }
 
     public static create(props: Omit<TenantSubscriptionProps, "status" | "activatedAt">): TenantSubscription {
-        return new TenantSubscription({
-            ...props,
-            status: RESOURCE_STATUS.ACTIVE,
-            activatedAt: props.createdAt,
-        });
+        return new TenantSubscription({ ...props, status: RESOURCE_STATUS.ACTIVE, activatedAt: props.createdAt });
     }
 
     public static restore(props: TenantSubscriptionProps): TenantSubscription {

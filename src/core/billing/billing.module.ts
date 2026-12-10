@@ -2,7 +2,18 @@ import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
 import { DomainStatusRegistry } from "@/shared/http";
 
-import { CreatePlanUseCase, GetPlanUseCase, ListPlansUseCase, UpdatePlanUseCase } from "./application/use-cases";
+import {
+    ChangeTenantSubscriptionPlanUseCase,
+    CreatePlanUseCase,
+    CreateTenantSubscriptionUseCase,
+    GetPlanUseCase,
+    GetTenantSubscriptionUseCase,
+    ListPlansUseCase,
+    ListTenantSubscriptionsUseCase,
+    ReactivateTenantSubscriptionUseCase,
+    SuspendTenantSubscriptionUseCase,
+    UpdatePlanUseCase,
+} from "./application/use-cases";
 import { GetPlanLimitsOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { PlanRepository, TenantSubscriptionRepository } from "./domain/interfaces";
@@ -12,9 +23,15 @@ import { PlanController } from "./presentation/controllers";
 @Module({
     controllers: [PlanController],
     providers: [
+        ChangeTenantSubscriptionPlanUseCase,
         CreatePlanUseCase,
+        CreateTenantSubscriptionUseCase,
         GetPlanUseCase,
+        GetTenantSubscriptionUseCase,
         ListPlansUseCase,
+        ListTenantSubscriptionsUseCase,
+        ReactivateTenantSubscriptionUseCase,
+        SuspendTenantSubscriptionUseCase,
         UpdatePlanUseCase,
         GetPlanLimitsOhsUseCase,
         {

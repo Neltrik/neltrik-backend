@@ -14,7 +14,11 @@ import {
     SuspendTenantSubscriptionUseCase,
     UpdatePlanUseCase,
 } from "./application/use-cases";
-import { GetPlanLimitsOhsUseCase } from "./application/use-cases-ohs";
+import {
+    GetActiveTenantSubscriptionOhsUseCase,
+    GetPlanLimitsOhsUseCase,
+    GetTenantPlanOhsUseCase,
+} from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { PlanRepository, TenantSubscriptionRepository } from "./domain/interfaces";
 import { PrismaPlanRepository, PrismaTenantSubscriptionRepository } from "./infrastructure/repositories";
@@ -33,7 +37,9 @@ import { PlanController } from "./presentation/controllers";
         ReactivateTenantSubscriptionUseCase,
         SuspendTenantSubscriptionUseCase,
         UpdatePlanUseCase,
+        GetActiveTenantSubscriptionOhsUseCase,
         GetPlanLimitsOhsUseCase,
+        GetTenantPlanOhsUseCase,
         {
             provide: PlanRepository,
             useClass: PrismaPlanRepository,

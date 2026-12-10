@@ -15,7 +15,7 @@ import {
     UpdatePlanUseCase,
 } from "./application/use-cases";
 import {
-    GetActiveTenantSubscriptionUseCase,
+    GetActiveTenantSubscriptionOhsUseCase,
     GetPlanLimitsOhsUseCase,
     GetTenantPlanOhsUseCase,
 } from "./application/use-cases-ohs";
@@ -37,7 +37,7 @@ import { PlanController } from "./presentation/controllers";
         ReactivateTenantSubscriptionUseCase,
         SuspendTenantSubscriptionUseCase,
         UpdatePlanUseCase,
-        GetActiveTenantSubscriptionUseCase,
+        GetActiveTenantSubscriptionOhsUseCase,
         GetPlanLimitsOhsUseCase,
         GetTenantPlanOhsUseCase,
         {

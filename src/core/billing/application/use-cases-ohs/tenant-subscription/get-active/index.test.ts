@@ -1,17 +1,17 @@
 import { TenantSubscription } from "../../../../domain/entities";
 import { TenantSubscriptionNotFoundError } from "../../../../domain/errors";
 import { TenantSubscriptionRepositorySpy } from "../../../../test-doubles";
-import { GetActiveTenantSubscriptionUseCase } from "./index";
+import { GetActiveTenantSubscriptionOhsUseCase } from "./index";
 
 const makeTenantSubscription = (id = "subscription-id"): TenantSubscription => {
     const createdAt = new Date("2025-01-01T00:00:00.000Z");
     return TenantSubscription.create({ id, tenantId: "tenant-id", planId: "plan-id", createdAt, updatedAt: createdAt });
 };
 
-describe("GetActiveTenantSubscriptionUseCase", () => {
+describe("GetActiveTenantSubscriptionOhsUseCase", () => {
     const makeSut = () => {
         const tenantSubscriptionRepository = new TenantSubscriptionRepositorySpy();
-        const useCase = new GetActiveTenantSubscriptionUseCase(tenantSubscriptionRepository);
+        const useCase = new GetActiveTenantSubscriptionOhsUseCase(tenantSubscriptionRepository);
         return { useCase, tenantSubscriptionRepository };
     };
 

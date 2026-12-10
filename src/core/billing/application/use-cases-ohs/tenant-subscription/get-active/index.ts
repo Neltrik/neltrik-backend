@@ -5,7 +5,7 @@ import { TenantSubscriptionRepository } from "../../../../domain/interfaces";
 import type { GetActiveTenantSubscriptionOutput } from "./output";
 
 @Injectable()
-export class GetActiveTenantSubscriptionUseCase {
+export class GetActiveTenantSubscriptionOhsUseCase {
     constructor(private readonly tenantSubscriptionRepository: TenantSubscriptionRepository) {}
 
     public async execute(tenantId: string): Promise<GetActiveTenantSubscriptionOutput> {

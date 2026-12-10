@@ -1,4 +1,4 @@
 export interface ChangeTenantSubscriptionPlanInput {
-    tenantId: string;
+    id: string;
     planId: string;
 }

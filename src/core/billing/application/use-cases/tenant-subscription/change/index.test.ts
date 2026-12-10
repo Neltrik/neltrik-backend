@@ -5,16 +5,11 @@ import { PlanRepositorySpy, TenantSubscriptionRepositorySpy } from "../../../../
 import { ChangeTenantSubscriptionPlanUseCase } from "./index";
 import type { ChangeTenantSubscriptionPlanInput } from "./input";
 
-const makeInput = (): ChangeTenantSubscriptionPlanInput => ({ tenantId: "tenant-id", planId: "new-plan-id" });
+const makeInput = (): ChangeTenantSubscriptionPlanInput => ({ id: "subscription-id", planId: "new-plan-id" });
+
 const makeTenantSubscription = (id = "subscription-id"): TenantSubscription => {
     const createdAt = new Date("2025-01-01T00:00:00.000Z");
-    return TenantSubscription.create({
-        id,
-        tenantId: "tenant-id",
-        planId: "plan-id",
-        createdAt,
-        updatedAt: createdAt,
-    });
+    return TenantSubscription.create({ id, tenantId: "tenant-id", planId: "plan-id", createdAt, updatedAt: createdAt });
 };
 
 const makePlan = (id = "new-plan-id"): Plan => {
@@ -45,11 +40,11 @@ describe("ChangeTenantSubscriptionPlanUseCase", () => {
         const subscription = makeTenantSubscription();
         const plan = makePlan();
         const changePlanSpy = jest.spyOn(subscription, "changePlan");
-        tenantSubscriptionRepository.findActiveByTenantId.mockResolvedValue(subscription);
+        tenantSubscriptionRepository.get.mockResolvedValue(subscription);
         planRepository.get.mockResolvedValue(plan);
         const result = await useCase.execute(input);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledTimes(1);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledWith(input.tenantId);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledTimes(1);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledWith(input.id);
         expect(planRepository.get).toHaveBeenCalledTimes(1);
         expect(planRepository.get).toHaveBeenCalledWith(input.planId);
         expect(changePlanSpy).toHaveBeenCalledTimes(1);
@@ -59,13 +54,13 @@ describe("ChangeTenantSubscriptionPlanUseCase", () => {
         expect(result).toEqual({ id: subscription.id });
     });
 
-    it("should throw TenantSubscriptionNotFoundError when no active subscription is found", async () => {
+    it("should throw TenantSubscriptionNotFoundError when no subscription is found", async () => {
         const { useCase, planRepository, tenantSubscriptionRepository } = makeSut();
         const input = makeInput();
-        tenantSubscriptionRepository.findActiveByTenantId.mockResolvedValue(null);
+        tenantSubscriptionRepository.get.mockResolvedValue(null);
         await expect(useCase.execute(input)).rejects.toThrow(TenantSubscriptionNotFoundError);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledTimes(1);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledWith(input.tenantId);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledTimes(1);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledWith(input.id);
         expect(planRepository.get).not.toHaveBeenCalled();
         expect(tenantSubscriptionRepository.update).not.toHaveBeenCalled();
     });
@@ -74,43 +69,36 @@ describe("ChangeTenantSubscriptionPlanUseCase", () => {
         const { useCase, planRepository, tenantSubscriptionRepository } = makeSut();
         const input = makeInput();
         const subscription = makeTenantSubscription();
-        tenantSubscriptionRepository.findActiveByTenantId.mockResolvedValue(subscription);
+        tenantSubscriptionRepository.get.mockResolvedValue(subscription);
         planRepository.get.mockResolvedValue(null);
         await expect(useCase.execute(input)).rejects.toThrow(PlanNotFoundError);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledTimes(1);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledWith(input.tenantId);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledTimes(1);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledWith(input.id);
         expect(planRepository.get).toHaveBeenCalledTimes(1);
         expect(planRepository.get).toHaveBeenCalledWith(input.planId);
         expect(tenantSubscriptionRepository.update).not.toHaveBeenCalled();
     });
 
-    it("should change the plan belonging to the provided tenant ID", async () => {
+    it("should change the plan belonging to the provided subscription ID", async () => {
         const { useCase, planRepository, tenantSubscriptionRepository } = makeSut();
-        const input: ChangeTenantSubscriptionPlanInput = { tenantId: "another-tenant-id", planId: "another-plan-id" };
-        const createdAt = new Date("2025-01-01T00:00:00.000Z");
-        const subscription = TenantSubscription.create({
-            id: "subscription-2",
-            tenantId: input.tenantId,
-            planId: "plan-id",
-            createdAt,
-            updatedAt: createdAt,
-        });
+        const input: ChangeTenantSubscriptionPlanInput = { id: "another-subscription-id", planId: "another-plan-id" };
+        const subscription = makeTenantSubscription(input.id);
         const plan = makePlan(input.planId);
-        tenantSubscriptionRepository.findActiveByTenantId.mockResolvedValue(subscription);
+        tenantSubscriptionRepository.get.mockResolvedValue(subscription);
         planRepository.get.mockResolvedValue(plan);
         const result = await useCase.execute(input);
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledWith(input.tenantId);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledWith(input.id);
         expect(planRepository.get).toHaveBeenCalledWith(input.planId);
         expect(tenantSubscriptionRepository.update).toHaveBeenCalledWith(subscription);
-        expect(result).toEqual({ id: "subscription-2" });
+        expect(result).toEqual({ id: input.id });
     });
 
-    it("should propagate repository errors when finding an active subscription", async () => {
+    it("should propagate repository errors when finding a subscription", async () => {
         const { useCase, planRepository, tenantSubscriptionRepository } = makeSut();
         const error = new Error("Database error");
-        tenantSubscriptionRepository.findActiveByTenantId.mockRejectedValue(error);
+        tenantSubscriptionRepository.get.mockRejectedValue(error);
         await expect(useCase.execute(makeInput())).rejects.toThrow("Database error");
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledTimes(1);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledTimes(1);
         expect(planRepository.get).not.toHaveBeenCalled();
         expect(tenantSubscriptionRepository.update).not.toHaveBeenCalled();
     });
@@ -119,10 +107,10 @@ describe("ChangeTenantSubscriptionPlanUseCase", () => {
         const { useCase, planRepository, tenantSubscriptionRepository } = makeSut();
         const subscription = makeTenantSubscription();
         const error = new Error("Database error");
-        tenantSubscriptionRepository.findActiveByTenantId.mockResolvedValue(subscription);
+        tenantSubscriptionRepository.get.mockResolvedValue(subscription);
         planRepository.get.mockRejectedValue(error);
         await expect(useCase.execute(makeInput())).rejects.toThrow("Database error");
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledTimes(1);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledTimes(1);
         expect(planRepository.get).toHaveBeenCalledTimes(1);
         expect(tenantSubscriptionRepository.update).not.toHaveBeenCalled();
     });
@@ -132,11 +120,11 @@ describe("ChangeTenantSubscriptionPlanUseCase", () => {
         const subscription = makeTenantSubscription();
         const plan = makePlan();
         const error = new Error("Database error");
-        tenantSubscriptionRepository.findActiveByTenantId.mockResolvedValue(subscription);
+        tenantSubscriptionRepository.get.mockResolvedValue(subscription);
         planRepository.get.mockResolvedValue(plan);
         tenantSubscriptionRepository.update.mockRejectedValue(error);
         await expect(useCase.execute(makeInput())).rejects.toThrow("Database error");
-        expect(tenantSubscriptionRepository.findActiveByTenantId).toHaveBeenCalledTimes(1);
+        expect(tenantSubscriptionRepository.get).toHaveBeenCalledTimes(1);
         expect(planRepository.get).toHaveBeenCalledTimes(1);
         expect(tenantSubscriptionRepository.update).toHaveBeenCalledTimes(1);
         expect(tenantSubscriptionRepository.update).toHaveBeenCalledWith(subscription);

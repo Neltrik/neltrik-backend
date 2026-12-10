@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
+import { TenantApi } from "@/core/tenant/api";
 import { IdGenerator } from "@/shared/id-generator";
 
 import { TenantSubscription } from "../../../../domain/entities";
@@ -11,6 +12,7 @@ import { CreateTenantSubscriptionOutput } from "./output";
 @Injectable()
 export class CreateTenantSubscriptionUseCase {
     constructor(
+        private readonly tenantApi: TenantApi,
         private readonly idGenerator: IdGenerator,
         private readonly planRepository: PlanRepository,
         private readonly tenantSubscriptionRepository: TenantSubscriptionRepository,
@@ -21,6 +23,7 @@ export class CreateTenantSubscriptionUseCase {
         if (!plan) {
             throw new PlanNotFoundError();
         }
+        await this.tenantApi.validate(input.tenantId);
         const existing = await this.tenantSubscriptionRepository.findActiveByTenantId(input.tenantId);
         if (existing) {
             throw new TenantSubscriptionAlreadyActiveError();

@@ -1,5 +1,6 @@
 import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
+import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
 import {
@@ -49,6 +50,7 @@ import { PlanController, TenantSubscriptionController } from "./presentation/con
             useClass: PrismaTenantSubscriptionRepository,
         },
     ],
+    imports: [TenantModule],
 })
 export class BillingModule implements OnModuleInit {
     public onModuleInit(): void {

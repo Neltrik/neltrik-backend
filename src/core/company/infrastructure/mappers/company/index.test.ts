@@ -1,7 +1,9 @@
 import type { Company as PrismaCompany } from "@prisma/client";
 
+import { RESOURCE_STATUS } from "@/types/index";
+
 import { Company } from "../../../domain/entities";
-import { COMPANY_STATUS, type CompanyProps } from "../../../domain/types";
+import { type CompanyProps } from "../../../domain/types";
 import { CompanyMapper } from "./index";
 
 const createProps = (): CompanyProps => {
@@ -12,7 +14,7 @@ const createProps = (): CompanyProps => {
         tenantId: "tenant-id",
         name: "Mi Empresa",
         slug: "mi-empresa",
-        status: COMPANY_STATUS.ACTIVE,
+        status: RESOURCE_STATUS.ACTIVE,
         createdAt,
         updatedAt,
     };
@@ -79,12 +81,12 @@ describe("CompanyMapper", () => {
             ...props,
             name: "Nueva Empresa",
             slug: "nueva-empresa",
-            status: COMPANY_STATUS.SUSPENDED,
+            status: RESOURCE_STATUS.SUSPENDED,
         } as PrismaCompany;
         const company = CompanyMapper.toDomain(persistence);
         expect(company.name).toBe("Nueva Empresa");
         expect(company.slug).toBe("nueva-empresa");
-        expect(company.status).toBe(COMPANY_STATUS.SUSPENDED);
+        expect(company.status).toBe(RESOURCE_STATUS.SUSPENDED);
     });
 
     it("should preserve dates when mapping a persistence company to domain", () => {
@@ -96,14 +98,14 @@ describe("CompanyMapper", () => {
     });
 
     it("should map an active company from persistence to domain", () => {
-        const persistence = { ...createProps(), status: COMPANY_STATUS.ACTIVE } as PrismaCompany;
+        const persistence = { ...createProps(), status: RESOURCE_STATUS.ACTIVE } as PrismaCompany;
         const company = CompanyMapper.toDomain(persistence);
         expect(company.isActive()).toBe(true);
         expect(company.isSuspended()).toBe(false);
     });
 
     it("should map a suspended company from persistence to domain", () => {
-        const persistence = { ...createProps(), status: COMPANY_STATUS.SUSPENDED } as PrismaCompany;
+        const persistence = { ...createProps(), status: RESOURCE_STATUS.SUSPENDED } as PrismaCompany;
         const company = CompanyMapper.toDomain(persistence);
         expect(company.isSuspended()).toBe(true);
         expect(company.isActive()).toBe(false);

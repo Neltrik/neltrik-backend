@@ -1,10 +1,12 @@
+import { RESOURCE_STATUS, type ResourceStatus } from "@/types/index";
+
 import {
     CompanyAlreadyActiveError,
     CompanyAlreadySuspendedError,
     InvalidCompanyNameError,
     InvalidCompanyStatusError,
 } from "../../errors";
-import { COMPANY_STATUS, type CompanyProps, type CompanyStatus } from "../../types";
+import { type CompanyProps } from "../../types";
 import { Company } from "./index";
 
 const createProps = (): CompanyProps => {
@@ -14,7 +16,7 @@ const createProps = (): CompanyProps => {
         tenantId: "tenant-id",
         name: "Mi Empresa",
         slug: "mi-empresa",
-        status: COMPANY_STATUS.ACTIVE,
+        status: RESOURCE_STATUS.ACTIVE,
         createdAt,
         updatedAt: createdAt,
     };
@@ -29,7 +31,7 @@ describe("Company", () => {
         expect(company.tenantId).toBe(props.tenantId);
         expect(company.name).toBe(props.name);
         expect(company.slug).toBe(props.slug);
-        expect(company.status).toBe(COMPANY_STATUS.ACTIVE);
+        expect(company.status).toBe(RESOURCE_STATUS.ACTIVE);
         expect(company.createdAt).toBe(props.createdAt);
         expect(company.updatedAt).toBe(props.createdAt);
     });
@@ -85,7 +87,7 @@ describe("Validations", () => {
 
     it("should throw InvalidCompanyStatusError when status is invalid", () => {
         const props = createProps();
-        const invalidStatus = "INVALID_STATUS" as unknown as CompanyStatus;
+        const invalidStatus = "INVALID_STATUS" as unknown as ResourceStatus;
         expect(() => Company.restore({ ...props, status: invalidStatus })).toThrow(InvalidCompanyStatusError);
     });
 });
@@ -95,27 +97,27 @@ describe("Mutations & State Transitions", () => {
         const company = Company.restore(createProps());
         const previousUpdatedAt = company.updatedAt;
         company.suspend();
-        expect(company.status).toBe(COMPANY_STATUS.SUSPENDED);
+        expect(company.status).toBe(RESOURCE_STATUS.SUSPENDED);
         expect(company.updatedAt).toBeInstanceOf(Date);
         expect(company.updatedAt.getTime()).toBeGreaterThanOrEqual(previousUpdatedAt.getTime());
     });
 
     it("should throw CompanyAlreadySuspendedError when suspending an already suspended company", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.SUSPENDED });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.SUSPENDED });
         expect(() => company.suspend()).toThrow(CompanyAlreadySuspendedError);
     });
 
     it("should reactivate a suspended company", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.SUSPENDED });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.SUSPENDED });
         const previousUpdatedAt = company.updatedAt;
         company.reactivate();
-        expect(company.status).toBe(COMPANY_STATUS.ACTIVE);
+        expect(company.status).toBe(RESOURCE_STATUS.ACTIVE);
         expect(company.updatedAt).toBeInstanceOf(Date);
         expect(company.updatedAt.getTime()).toBeGreaterThanOrEqual(previousUpdatedAt.getTime());
     });
 
     it("should throw CompanyAlreadyActiveError when reactivating an already active company", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.ACTIVE });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.ACTIVE });
         expect(() => company.reactivate()).toThrow(CompanyAlreadyActiveError);
     });
 
@@ -162,25 +164,25 @@ describe("Mutations & State Transitions", () => {
 
 describe("Company helpers", () => {
     it("should return true when company is active", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.ACTIVE });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.ACTIVE });
         expect(company.isActive()).toBe(true);
         expect(company.isSuspended()).toBe(false);
     });
 
     it("should return true when company is suspended", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.SUSPENDED });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.SUSPENDED });
         expect(company.isSuspended()).toBe(true);
         expect(company.isActive()).toBe(false);
     });
 
     it("should return true when active company can be suspended", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.ACTIVE });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.ACTIVE });
         expect(company.canBeSuspended()).toBe(true);
         expect(company.canBeReactivated()).toBe(false);
     });
 
     it("should return true when suspended company can be reactivated", () => {
-        const company = Company.restore({ ...createProps(), status: COMPANY_STATUS.SUSPENDED });
+        const company = Company.restore({ ...createProps(), status: RESOURCE_STATUS.SUSPENDED });
         expect(company.canBeReactivated()).toBe(true);
         expect(company.canBeSuspended()).toBe(false);
     });

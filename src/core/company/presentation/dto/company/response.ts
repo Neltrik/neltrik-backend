@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 
-import { COMPANY_STATUS, COMPANY_STATUSES } from "../../../domain/types";
+import { RESOURCE_STATUS, RESOURCE_STATUSES } from "@/types/index";
 
 export class CompanyResponseDto {
     @ApiProperty({
@@ -28,8 +28,8 @@ export class CompanyResponseDto {
     slug!: string;
 
     @ApiProperty({
-        example: COMPANY_STATUS.ACTIVE,
-        enum: COMPANY_STATUSES,
+        example: RESOURCE_STATUS.ACTIVE,
+        enum: RESOURCE_STATUSES,
         description: "Current status of the company.",
     })
     status!: string;

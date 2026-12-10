@@ -1,11 +1,11 @@
-import type { CompanyStatus } from "../../../../../domain/types";
+import { type ResourceStatus } from "@/types/index";
 
 export interface GetCompanyOutput {
     id: string;
     tenantId: string;
     name: string;
     slug: string;
-    status: CompanyStatus;
+    status: ResourceStatus;
     createdAt: Date;
     updatedAt: Date;
 }

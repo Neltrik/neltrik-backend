@@ -8,8 +8,8 @@ import type { ReactivateTenantSubscriptionOutput } from "./output";
 export class ReactivateTenantSubscriptionUseCase {
     constructor(private readonly tenantSubscriptionRepository: TenantSubscriptionRepository) {}
 
-    public async execute(tenantId: string): Promise<ReactivateTenantSubscriptionOutput> {
-        const subscription = await this.tenantSubscriptionRepository.findByTenantId(tenantId);
+    public async execute(id: string): Promise<ReactivateTenantSubscriptionOutput> {
+        const subscription = await this.tenantSubscriptionRepository.get(id);
         if (!subscription) {
             throw new TenantSubscriptionNotFoundError();
         }

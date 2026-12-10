@@ -13,7 +13,7 @@ export class ChangeTenantSubscriptionPlanUseCase {
     ) {}
 
     public async execute(input: ChangeTenantSubscriptionPlanInput): Promise<ChangeTenantSubscriptionPlanOutput> {
-        const subscription = await this.tenantSubscriptionRepository.findActiveByTenantId(input.tenantId);
+        const subscription = await this.tenantSubscriptionRepository.get(input.id);
         if (!subscription) {
             throw new TenantSubscriptionNotFoundError();
         }

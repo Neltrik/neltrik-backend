@@ -8,4 +8,5 @@ export abstract class TenantSubscriptionRepository {
     abstract findByTenantId(tenantId: string): Promise<TenantSubscription | null>;
     abstract findActiveByTenantId(tenantId: string): Promise<TenantSubscription | null>;
     abstract listByTenantId(params: ListByTenantIdInput): Promise<TenantSubscription[]>;
+    abstract delete(id: string): Promise<void>;
 }

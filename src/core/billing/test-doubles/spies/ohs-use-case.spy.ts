@@ -1,5 +1,6 @@
 import {
     CreateTenantSubscriptionOhsUseCase,
+    DeleteTenantSubscriptionUseCase,
     GetActiveTenantSubscriptionOhsUseCase,
     GetPlanLimitsOhsUseCase,
     GetTenantPlanOhsUseCase,
@@ -26,6 +27,14 @@ export class CreateTenantSubscriptionOhsUseCaseSpy extends CreateTenantSubscript
 
     constructor() {
         super({} as never, {} as never, {} as never);
+    }
+}
+
+export class DeleteTenantSubscriptionUseCaseSpy extends DeleteTenantSubscriptionUseCase {
+    public override execute = jest.fn();
+
+    constructor() {
+        super({} as never);
     }
 }
 

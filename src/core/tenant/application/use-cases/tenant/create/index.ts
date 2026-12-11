@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { AuthorizationRoleApi } from "@/core/authorization/api";
-// import { BillingApi } from "@/core/billing/api";
+import { TenantSubscriptionApi } from "@/core/billing/api";
 import { CompanyApi, MembershipApi } from "@/core/company/api";
 import { UserApi } from "@/core/identity/api";
 import { IdGenerator } from "@/shared/id-generator";
@@ -18,6 +18,7 @@ import type { CreateTenantSagaContext } from "./types";
 export class CreateTenantUseCase {
     constructor(
         private readonly authorizationRoleApi: AuthorizationRoleApi,
+        private readonly tenantSubscriptionApi: TenantSubscriptionApi,
         private readonly companyApi: CompanyApi,
         private readonly membershipApi: MembershipApi,
         private readonly userApi: UserApi,
@@ -32,6 +33,7 @@ export class CreateTenantUseCase {
         const now = new Date();
         const steps = [
             this.createTenantStep(input, tenantId, now),
+            this.createSubscriptionStep(tenantId, input.planId),
             this.createUserStep(input, tenantId),
             this.createCompanyStep(input, tenantId),
             this.createMembershipStep(input, tenantId),
@@ -59,6 +61,20 @@ export class CreateTenantUseCase {
             compensate: async (context) => {
                 if (context.tenantId) {
                     await this.tenantRepository.delete(context.tenantId);
+                }
+            },
+        };
+    }
+
+    private createSubscriptionStep(tenantId: string, planId: string): SagaStep<CreateTenantSagaContext> {
+        return {
+            execute: async (context) => {
+                const subscriptionId = await this.tenantSubscriptionApi.create({ tenantId, planId });
+                context.subscriptionId = subscriptionId;
+            },
+            compensate: async (context) => {
+                if (context.subscriptionId) {
+                    await this.tenantSubscriptionApi.delete(context.subscriptionId);
                 }
             },
         };

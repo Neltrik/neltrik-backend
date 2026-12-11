@@ -1,9 +1,11 @@
-import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
+import { forwardRef, HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
 import { PlanApi, TenantSubscriptionApi } from "./api";
+import { PlanApiImpl } from "./api/plan/impl";
+import { TenantSubscriptionApiImpl } from "./api/tenant-subscription/impl";
 import {
     ChangeTenantSubscriptionPlanUseCase,
     CreatePlanUseCase,
@@ -18,6 +20,7 @@ import {
 } from "./application/use-cases";
 import {
     CreateTenantSubscriptionOhsUseCase,
+    DeleteTenantSubscriptionUseCase,
     GetActiveTenantSubscriptionOhsUseCase,
     GetPlanLimitsOhsUseCase,
     GetTenantPlanOhsUseCase,
@@ -41,9 +44,18 @@ import { PlanController, TenantSubscriptionController } from "./presentation/con
         SuspendTenantSubscriptionUseCase,
         UpdatePlanUseCase,
         CreateTenantSubscriptionOhsUseCase,
+        DeleteTenantSubscriptionUseCase,
         GetActiveTenantSubscriptionOhsUseCase,
         GetPlanLimitsOhsUseCase,
         GetTenantPlanOhsUseCase,
+        {
+            provide: PlanApi,
+            useClass: PlanApiImpl,
+        },
+        {
+            provide: TenantSubscriptionApi,
+            useClass: TenantSubscriptionApiImpl,
+        },
         {
             provide: PlanRepository,
             useClass: PrismaPlanRepository,
@@ -53,7 +65,7 @@ import { PlanController, TenantSubscriptionController } from "./presentation/con
             useClass: PrismaTenantSubscriptionRepository,
         },
     ],
-    imports: [TenantModule],
+    imports: [forwardRef(() => TenantModule)],
     exports: [PlanApi, TenantSubscriptionApi],
 })
 export class BillingModule implements OnModuleInit {

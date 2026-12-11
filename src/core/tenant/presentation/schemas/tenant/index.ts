@@ -4,6 +4,7 @@ import { TENANT_TYPE } from "../../../domain/types";
 
 export const createTenantSchema = z.object({
     name: z.string().trim().min(1).max(255),
+    planId: z.uuid(),
     type: z.enum(TENANT_TYPE),
     ownerFirstName: z.string().trim().min(1).max(255),
     ownerLastName: z.string().trim().min(1).max(255),

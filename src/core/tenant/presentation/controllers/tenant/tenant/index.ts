@@ -85,6 +85,7 @@ export class TenantController {
         const input: CreateTenantInput = {
             name: body.name,
             type: body.type,
+            planId: body.planId,
             ownerEmail: body.ownerEmail,
             ownerFirstName: body.ownerFirstName,
             ownerLastName: body.ownerLastName,

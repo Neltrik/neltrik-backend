@@ -70,4 +70,10 @@ export class PrismaTenantSubscriptionRepository extends TenantSubscriptionReposi
         });
         return subscriptions.map((subscription) => TenantSubscriptionMapper.toDomain(subscription));
     }
+
+    public async delete(id: string): Promise<void> {
+        await this.prisma.tenantClient.tenantSubscription.delete({
+            where: { id },
+        });
+    }
 }

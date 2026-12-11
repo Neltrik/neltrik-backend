@@ -10,6 +10,7 @@ import {
 describe("createTenantSchema", () => {
     const validPayload = {
         name: "Acme Corporation",
+        planId: "550e8400-e29b-41d4-a716-446655440000",
     };
 
     it("should validate a correct payload", () => {

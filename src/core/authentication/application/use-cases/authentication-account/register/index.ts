@@ -1,8 +1,10 @@
 import { Injectable } from "@nestjs/common";
 
+import { PlanApi } from "@/core/billing/api";
 import { MembershipApi } from "@/core/company/api";
 import { UserApi } from "@/core/identity/api";
 import { InvitationApi } from "@/core/tenant/api";
+import { UserLimitExceededError } from "@/shared/errors";
 import { IdGenerator } from "@/shared/id-generator";
 import { SagaOrchestrator, type SagaStep } from "@/shared/saga";
 
@@ -21,6 +23,7 @@ import type { RegisterSagaContext, RegisterStepResult } from "./types";
 @Injectable()
 export class RegisterUseCase {
     constructor(
+        private readonly planApi: PlanApi,
         private readonly membershipApi: MembershipApi,
         private readonly userApi: UserApi,
         private readonly invitationApi: InvitationApi,
@@ -33,6 +36,13 @@ export class RegisterUseCase {
         const invitation = await this.invitationApi.validate(input.invitationToken);
         if (input.email !== invitation.recipient) {
             throw new EmailMismatchError();
+        }
+        const plan = await this.planApi.get(invitation.tenantId);
+        if (plan.maxUsers !== null) {
+            const users = await this.userApi.list();
+            if (users.length >= plan.maxUsers) {
+                throw new UserLimitExceededError();
+            }
         }
         const strategy = this.strategyFactory.create(input.provider);
         const now = new Date();

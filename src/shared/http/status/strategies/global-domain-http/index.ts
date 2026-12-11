@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 
-import { ForbiddenError, OptimisticLockError, UnauthorizedError } from "@/shared/errors";
+import { ForbiddenError, OptimisticLockError, UnauthorizedError, UserLimitExceededError } from "@/shared/errors";
 
 import { HttpStatusStrategy } from "../../contracts";
 
@@ -10,7 +10,8 @@ export class GlobalDomainHttpStatusStrategy extends HttpStatusStrategy {
         return (
             exception instanceof ForbiddenError ||
             exception instanceof OptimisticLockError ||
-            exception instanceof UnauthorizedError
+            exception instanceof UnauthorizedError ||
+            exception instanceof UserLimitExceededError
         );
     }
 
@@ -23,6 +24,9 @@ export class GlobalDomainHttpStatusStrategy extends HttpStatusStrategy {
         }
         if (exception instanceof UnauthorizedError) {
             return HttpStatus.UNAUTHORIZED;
+        }
+        if (exception instanceof UserLimitExceededError) {
+            return HttpStatus.TOO_MANY_REQUESTS;
         }
         return HttpStatus.BAD_REQUEST;
     }

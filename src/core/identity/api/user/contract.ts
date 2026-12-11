@@ -10,4 +10,5 @@ export abstract class UserApi {
     public abstract validateUserById(userId: string): Promise<void>;
     public abstract delete(userId: string): Promise<DeleteUserResultDto>;
     public abstract getUserById(userId: string): Promise<GetUserRequestDto>;
+    public abstract list(): Promise<GetUserRequestDto[]>;
 }

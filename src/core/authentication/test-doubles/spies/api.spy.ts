@@ -1,3 +1,4 @@
+import { type GetPlanLimitsResponseDto, type GetTenantPlanResponseDto, PlanApi } from "@/core/billing/api";
 import type {
     FindActiveByUserAndCompanyResultDto,
     GetMembershipResultDto,
@@ -29,6 +30,7 @@ export class UserApiSpy {
     public validateUserById = jest.fn<Promise<void>, [string]>();
     public delete = jest.fn<Promise<DeleteUserResultDto>, [string]>();
     public getUserById = jest.fn<Promise<GetUserRequestDto>, [string]>();
+    public list = jest.fn<Promise<GetUserRequestDto[]>, []>();
 }
 
 export class AuthorizationRoleApiSpy {
@@ -57,4 +59,9 @@ export class MembershipApiSpy extends MembershipApi {
         Promise<GetMembershipResultDto>,
         [FindActiveByUserAndCompanyResultDto]
     >();
+}
+
+export class PlanApiSpy extends PlanApi {
+    public getPlanLimits = jest.fn<Promise<GetPlanLimitsResponseDto>, [string]>();
+    public get = jest.fn<Promise<GetTenantPlanResponseDto>, [string]>();
 }

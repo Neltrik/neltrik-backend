@@ -13,6 +13,7 @@ export const RESPONSE_CODES = {
     FORBIDDEN: "FORBIDDEN",
     NOT_FOUND: "NOT_FOUND",
     CONFLICT: "CONFLICT",
+    TOO_MANY_REQUESTS: "TOO_MANY_REQUESTS",
     INTERNAL_ERROR: "INTERNAL_SERVER_ERROR",
 } as const;
 export type ResponseCodes = (typeof RESPONSE_CODES)[keyof typeof RESPONSE_CODES];

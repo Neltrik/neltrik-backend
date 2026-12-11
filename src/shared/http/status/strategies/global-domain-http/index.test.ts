@@ -1,6 +1,6 @@
 import { HttpStatus } from "@nestjs/common";
 
-import { ForbiddenError, OptimisticLockError, UnauthorizedError } from "@/shared/errors";
+import { ForbiddenError, OptimisticLockError, UnauthorizedError, UserLimitExceededError } from "@/shared/errors";
 
 import { GlobalDomainHttpStatusStrategy } from "./";
 
@@ -75,6 +75,12 @@ describe("GlobalDomainHttpStatusStrategy", () => {
             const exception = new OptimisticLockError();
             const result = strategy.resolve(exception);
             expect(result).toBe(HttpStatus.CONFLICT);
+        });
+
+        it("should return too many requests when exception is a UserLimitExceededError", () => {
+            const strategy = makeSut();
+            const exception = new UserLimitExceededError();
+            expect(strategy.resolve(exception)).toBe(HttpStatus.TOO_MANY_REQUESTS);
         });
     });
 });

@@ -20,6 +20,7 @@ export class UserApiSpy extends UserApi {
     public validateUserById = jest.fn<Promise<void>, [string]>();
     public delete = jest.fn<Promise<DeleteUserResultDto>, [string]>();
     public getUserById = jest.fn<Promise<GetUserRequestDto>, [string]>();
+    public list = jest.fn<Promise<GetUserRequestDto[]>, []>();
 }
 
 export class NotificationApiSpy extends NotificationApi {

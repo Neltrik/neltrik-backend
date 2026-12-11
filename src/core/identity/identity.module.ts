@@ -8,7 +8,12 @@ import { DomainStatusRegistry } from "@/shared/http";
 import { UserApi } from "./api";
 import { UserApiImpl } from "./api/user/impl";
 import { ListUsersUseCase, ReactivateUserUseCase, SuspendUserUseCase } from "./application/use-cases";
-import { DeleteUserOhsUseCase, GetUserByIdOhsUseCase, RegisterUserOhsUseCase } from "./application/use-cases-ohs";
+import {
+    DeleteUserOhsUseCase,
+    GetUserByIdOhsUseCase,
+    ListUsersOhsUseCase,
+    RegisterUserOhsUseCase,
+} from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { UserRepository } from "./domain/interfaces";
 import { PrismaUserRepository } from "./infrastructure/repositories";
@@ -22,6 +27,7 @@ import { UserController } from "./presentation/controllers/user";
         SuspendUserUseCase,
         DeleteUserOhsUseCase,
         GetUserByIdOhsUseCase,
+        ListUsersOhsUseCase,
         RegisterUserOhsUseCase,
         {
             provide: UserApi,

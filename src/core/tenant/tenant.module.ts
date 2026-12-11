@@ -1,6 +1,7 @@
 import { forwardRef, HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
 import { AuthorizationModule } from "@/core/authorization/authorization.module";
+import { BillingModule } from "@/core/billing/billing.module";
 import { CompanyModule } from "@/core/company/company.module";
 import { IdentityModule } from "@/core/identity/identity.module";
 import { DomainStatusRegistry } from "@/shared/http";
@@ -78,7 +79,12 @@ import { InvitationController, TenantController, TenantLifecycleController } fro
             useClass: PrismaTenantRepository,
         },
     ],
-    imports: [forwardRef(() => AuthorizationModule), forwardRef(() => CompanyModule), forwardRef(() => IdentityModule)],
+    imports: [
+        forwardRef(() => AuthorizationModule),
+        BillingModule,
+        forwardRef(() => CompanyModule),
+        forwardRef(() => IdentityModule),
+    ],
     exports: [TenantApi, InvitationApi],
 })
 export class TenantModule implements OnModuleInit {

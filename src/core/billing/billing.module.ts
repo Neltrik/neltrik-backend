@@ -3,6 +3,7 @@ import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
+import { PlanApi, TenantSubscriptionApi } from "./api";
 import {
     ChangeTenantSubscriptionPlanUseCase,
     CreatePlanUseCase,
@@ -16,6 +17,7 @@ import {
     UpdatePlanUseCase,
 } from "./application/use-cases";
 import {
+    CreateTenantSubscriptionOhsUseCase,
     GetActiveTenantSubscriptionOhsUseCase,
     GetPlanLimitsOhsUseCase,
     GetTenantPlanOhsUseCase,
@@ -38,6 +40,7 @@ import { PlanController, TenantSubscriptionController } from "./presentation/con
         ReactivateTenantSubscriptionUseCase,
         SuspendTenantSubscriptionUseCase,
         UpdatePlanUseCase,
+        CreateTenantSubscriptionOhsUseCase,
         GetActiveTenantSubscriptionOhsUseCase,
         GetPlanLimitsOhsUseCase,
         GetTenantPlanOhsUseCase,
@@ -51,6 +54,7 @@ import { PlanController, TenantSubscriptionController } from "./presentation/con
         },
     ],
     imports: [TenantModule],
+    exports: [PlanApi, TenantSubscriptionApi],
 })
 export class BillingModule implements OnModuleInit {
     public onModuleInit(): void {

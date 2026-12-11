@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { AuthorizationRoleApi } from "@/core/authorization/api";
+// import { BillingApi } from "@/core/billing/api";
 import { CompanyApi, MembershipApi } from "@/core/company/api";
 import { UserApi } from "@/core/identity/api";
 import { IdGenerator } from "@/shared/id-generator";

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { env } from "@/config/index";
-import { PlanApi } from "@/core/billing/api";
+import { TenantSubscriptionApi } from "@/core/billing/api";
 import { UserApi } from "@/core/identity/api";
 import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES, NotificationApi } from "@/core/notifications/api";
 import { TenantApi } from "@/core/tenant/api";
@@ -18,7 +18,7 @@ import type { RequestEmailVerificationInput } from "./input";
 @Injectable()
 export class RequestEmailVerificationUseCase {
     constructor(
-        private readonly planApi: PlanApi,
+        private readonly tenantSubscriptionApi: TenantSubscriptionApi,
         private readonly userApi: UserApi,
         private readonly notificationApi: NotificationApi,
         private readonly tenantApi: TenantApi,
@@ -36,7 +36,7 @@ export class RequestEmailVerificationUseCase {
         if (account.emailVerified) {
             throw new EmailAlreadyVerifiedError();
         }
-        const plan = await this.planApi.get(input.tenantId);
+        const plan = await this.tenantSubscriptionApi.get(input.tenantId);
         if (plan.emailsPerMonth !== null) {
             const count = await this.notificationApi.countEmails();
             if (count >= plan.emailsPerMonth) {

@@ -26,7 +26,7 @@ import {
     ResolveNotificationPreferenceInternalUseCase,
     ResolveNotificationTemplateInternalUseCase,
 } from "./application/use-cases-internal";
-import { SendNotificationOhsUseCase } from "./application/use-cases-ohs";
+import { ListNotificationsOhsUseCase, SendNotificationOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import {
     EmailSenderFactory,
@@ -78,6 +78,7 @@ import {
         UpdateNotificationTemplateUseCase,
         ResolveNotificationPreferenceInternalUseCase,
         ResolveNotificationTemplateInternalUseCase,
+        ListNotificationsOhsUseCase,
         SendNotificationOhsUseCase,
         NodemailerEmailSender,
         SendNotificationHandler,

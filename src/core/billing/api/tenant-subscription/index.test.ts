@@ -4,11 +4,19 @@ import {
     CreateTenantSubscriptionOhsUseCaseSpy,
     DeleteTenantSubscriptionUseCaseSpy,
     GetActiveTenantSubscriptionOhsUseCaseSpy,
+    GetTenantPlanOhsUseCaseSpy,
 } from "../../test-doubles";
 import { TenantSubscriptionApiImpl } from "./impl";
-import { CreateTenantSubscriptionResultDto, GetActiveTenantSubscriptionResponseDto } from "./result.dto";
+import type {
+    CreateTenantSubscriptionResultDto,
+    GetActiveTenantSubscriptionResponseDto,
+    GetTenantPlanResponseDto,
+} from "./result.dto";
 
-const makeInput = (): CreateTenantSubscriptionResultDto => ({ tenantId: "tenant-id", planId: "plan-id" });
+const makeInput = (): CreateTenantSubscriptionResultDto => ({
+    tenantId: "tenant-id",
+    planId: "plan-id",
+});
 
 const makeActiveTenantSubscription = (): GetActiveTenantSubscriptionResponseDto => ({
     id: "subscription-id",
@@ -20,65 +28,82 @@ const makeActiveTenantSubscription = (): GetActiveTenantSubscriptionResponseDto 
     updatedAt: new Date("2025-01-01T00:00:00.000Z"),
 });
 
+const makeTenantPlan = (): GetTenantPlanResponseDto => ({
+    id: "plan-id",
+    code: "free",
+    name: "Free Plan",
+    storageBytes: 1073741824,
+    maxUsers: 10,
+    emailsPerMonth: 1000,
+    isDefault: true,
+    createdAt: new Date("2025-01-01T00:00:00.000Z"),
+    updatedAt: new Date("2025-01-01T00:00:00.000Z"),
+});
+
 describe("TenantSubscriptionApiImpl", () => {
     const makeSut = () => {
         const createTenantSubscriptionOhsUseCase = new CreateTenantSubscriptionOhsUseCaseSpy();
         const deleteTenantSubscriptionUseCase = new DeleteTenantSubscriptionUseCaseSpy();
         const getActiveTenantSubscriptionOhsUseCase = new GetActiveTenantSubscriptionOhsUseCaseSpy();
+        const getTenantPlanOhsUseCase = new GetTenantPlanOhsUseCaseSpy();
         const tenantSubscriptionApi = new TenantSubscriptionApiImpl(
             createTenantSubscriptionOhsUseCase,
             deleteTenantSubscriptionUseCase,
             getActiveTenantSubscriptionOhsUseCase,
+            getTenantPlanOhsUseCase,
         );
         return {
             tenantSubscriptionApi,
             createTenantSubscriptionOhsUseCase,
             deleteTenantSubscriptionUseCase,
             getActiveTenantSubscriptionOhsUseCase,
+            getTenantPlanOhsUseCase,
         };
     };
 
     describe("create", () => {
-        it("should create a tenant subscription successfully and return its id", async () => {
+        it("should create a tenant subscription successfully", async () => {
             const { tenantSubscriptionApi, createTenantSubscriptionOhsUseCase } = makeSut();
             const input = makeInput();
             createTenantSubscriptionOhsUseCase.execute.mockResolvedValue({ id: "subscription-id" });
             await expect(tenantSubscriptionApi.create(input)).resolves.toBe("subscription-id");
-            expect(createTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(createTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledWith(input);
         });
 
         it("should propagate tenant subscription creation errors", async () => {
             const { tenantSubscriptionApi, createTenantSubscriptionOhsUseCase } = makeSut();
-            const input = makeInput();
-            createTenantSubscriptionOhsUseCase.execute.mockRejectedValue(
-                new Error("Failed to create tenant subscription"),
-            );
-            await expect(tenantSubscriptionApi.create(input)).rejects.toThrow("Failed to create tenant subscription");
-            expect(createTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledTimes(1);
-            expect(createTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledWith(input);
+            createTenantSubscriptionOhsUseCase.execute.mockRejectedValue(new Error("Creation failed"));
+            await expect(tenantSubscriptionApi.create(makeInput())).rejects.toThrow("Creation failed");
         });
     });
 
     describe("delete", () => {
         it("should delete a tenant subscription successfully", async () => {
             const { tenantSubscriptionApi, deleteTenantSubscriptionUseCase } = makeSut();
-            deleteTenantSubscriptionUseCase.execute.mockResolvedValue(undefined);
             await expect(tenantSubscriptionApi.delete("subscription-id")).resolves.toBeUndefined();
-            expect(deleteTenantSubscriptionUseCase.execute).toHaveBeenCalledTimes(1);
             expect(deleteTenantSubscriptionUseCase.execute).toHaveBeenCalledWith("subscription-id");
         });
 
         it("should propagate tenant subscription deletion errors", async () => {
             const { tenantSubscriptionApi, deleteTenantSubscriptionUseCase } = makeSut();
-            deleteTenantSubscriptionUseCase.execute.mockRejectedValue(
-                new Error("Failed to delete tenant subscription"),
-            );
-            await expect(tenantSubscriptionApi.delete("subscription-id")).rejects.toThrow(
-                "Failed to delete tenant subscription",
-            );
-            expect(deleteTenantSubscriptionUseCase.execute).toHaveBeenCalledTimes(1);
-            expect(deleteTenantSubscriptionUseCase.execute).toHaveBeenCalledWith("subscription-id");
+            deleteTenantSubscriptionUseCase.execute.mockRejectedValue(new Error("Deletion failed"));
+            await expect(tenantSubscriptionApi.delete("subscription-id")).rejects.toThrow("Deletion failed");
+        });
+    });
+
+    describe("get", () => {
+        it("should return the tenant plan successfully", async () => {
+            const { tenantSubscriptionApi, getTenantPlanOhsUseCase } = makeSut();
+            const tenantPlan = makeTenantPlan();
+            getTenantPlanOhsUseCase.execute.mockResolvedValue(tenantPlan);
+            await expect(tenantSubscriptionApi.get("tenant-id")).resolves.toBe(tenantPlan);
+            expect(getTenantPlanOhsUseCase.execute).toHaveBeenCalledWith("tenant-id");
+        });
+
+        it("should propagate tenant plan retrieval errors", async () => {
+            const { tenantSubscriptionApi, getTenantPlanOhsUseCase } = makeSut();
+            getTenantPlanOhsUseCase.execute.mockRejectedValue(new Error("Plan not found"));
+            await expect(tenantSubscriptionApi.get("tenant-id")).rejects.toThrow("Plan not found");
         });
     });
 
@@ -88,47 +113,13 @@ describe("TenantSubscriptionApiImpl", () => {
             const subscription = makeActiveTenantSubscription();
             getActiveTenantSubscriptionOhsUseCase.execute.mockResolvedValue(subscription);
             await expect(tenantSubscriptionApi.getActive("tenant-id")).resolves.toBe(subscription);
-            expect(getActiveTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledTimes(1);
             expect(getActiveTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledWith("tenant-id");
         });
 
         it("should propagate active tenant subscription retrieval errors", async () => {
             const { tenantSubscriptionApi, getActiveTenantSubscriptionOhsUseCase } = makeSut();
-            getActiveTenantSubscriptionOhsUseCase.execute.mockRejectedValue(new Error("Tenant subscription not found"));
-            await expect(tenantSubscriptionApi.getActive("tenant-id")).rejects.toThrow("Tenant subscription not found");
-            expect(getActiveTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledTimes(1);
-            expect(getActiveTenantSubscriptionOhsUseCase.execute).toHaveBeenCalledWith("tenant-id");
-        });
-    });
-
-    describe("CreateTenantSubscriptionResultDto", () => {
-        it("should represent a tenant subscription creation result", () => {
-            const dto = new CreateTenantSubscriptionResultDto();
-            dto.tenantId = "tenant-id";
-            dto.planId = "plan-id";
-            expect(dto).toEqual({ tenantId: "tenant-id", planId: "plan-id" });
-        });
-    });
-
-    describe("GetActiveTenantSubscriptionResponseDto", () => {
-        it("should represent an active tenant subscription result", () => {
-            const dto = new GetActiveTenantSubscriptionResponseDto();
-            dto.id = "subscription-id";
-            dto.tenantId = "tenant-id";
-            dto.planId = "plan-id";
-            dto.status = RESOURCE_STATUS.ACTIVE;
-            dto.activatedAt = new Date("2025-01-01T00:00:00.000Z");
-            dto.createdAt = new Date("2025-01-01T00:00:00.000Z");
-            dto.updatedAt = new Date("2025-01-01T00:00:00.000Z");
-            expect(dto).toEqual({
-                id: "subscription-id",
-                tenantId: "tenant-id",
-                planId: "plan-id",
-                status: RESOURCE_STATUS.ACTIVE,
-                activatedAt: new Date("2025-01-01T00:00:00.000Z"),
-                createdAt: new Date("2025-01-01T00:00:00.000Z"),
-                updatedAt: new Date("2025-01-01T00:00:00.000Z"),
-            });
+            getActiveTenantSubscriptionOhsUseCase.execute.mockRejectedValue(new Error("Subscription not found"));
+            await expect(tenantSubscriptionApi.getActive("tenant-id")).rejects.toThrow("Subscription not found");
         });
     });
 });

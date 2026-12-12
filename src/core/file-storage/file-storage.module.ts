@@ -1,6 +1,7 @@
 import { HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
 import { env } from "@/config/index";
+import { BillingModule } from "@/core/billing/billing.module";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 import { JobScheduler } from "@/shared/jobs";
@@ -136,7 +137,7 @@ import { FileController, FileStorageQuotaController } from "./presentation/contr
             useClass: FileTypeMagicBytesDetector,
         },
     ],
-    imports: [TenantModule, OutboxModule],
+    imports: [BillingModule, TenantModule, OutboxModule],
 })
 export class FileStorageModule implements OnModuleInit {
     constructor(

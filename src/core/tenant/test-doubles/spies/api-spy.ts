@@ -1,6 +1,7 @@
 import {
     type CreateTenantSubscriptionResultDto,
     type GetActiveTenantSubscriptionResponseDto,
+    type GetTenantPlanResponseDto,
     TenantSubscriptionApi,
 } from "@/core/billing/api";
 import type { RemoveMembershipResultDto } from "@/core/company/api";
@@ -54,10 +55,5 @@ export class TenantSubscriptionApiSpy extends TenantSubscriptionApi {
     public create = jest.fn<Promise<string>, [CreateTenantSubscriptionResultDto]>();
     public delete = jest.fn<Promise<void>, [string]>();
     public getActive = jest.fn<Promise<GetActiveTenantSubscriptionResponseDto>, [string]>();
-    // public getActiveByUserAndCompany = jest.fn<
-    //     Promise<GetMembershipResultDto>,
-    //     [FindActiveByUserAndCompanyResultDto]
-    // >();
-
-    // public abstract getActive(id: string): Promise<GetActiveTenantSubscriptionResponseDto>;
+    public get = jest.fn<Promise<GetTenantPlanResponseDto>, [string]>();
 }

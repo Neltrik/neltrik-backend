@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { PlanApi } from "@/core/billing/api";
+import { TenantSubscriptionApi } from "@/core/billing/api";
 import { MembershipApi } from "@/core/company/api";
 import { UserApi } from "@/core/identity/api";
 import { InvitationApi } from "@/core/tenant/api";
@@ -23,7 +23,7 @@ import type { RegisterSagaContext, RegisterStepResult } from "./types";
 @Injectable()
 export class RegisterUseCase {
     constructor(
-        private readonly planApi: PlanApi,
+        private readonly tenantSubscriptionApi: TenantSubscriptionApi,
         private readonly membershipApi: MembershipApi,
         private readonly userApi: UserApi,
         private readonly invitationApi: InvitationApi,
@@ -37,7 +37,7 @@ export class RegisterUseCase {
         if (input.email !== invitation.recipient) {
             throw new EmailMismatchError();
         }
-        const plan = await this.planApi.get(invitation.tenantId);
+        const plan = await this.tenantSubscriptionApi.get(invitation.tenantId);
         if (plan.maxUsers !== null) {
             const users = await this.userApi.list();
             if (users.length >= plan.maxUsers) {

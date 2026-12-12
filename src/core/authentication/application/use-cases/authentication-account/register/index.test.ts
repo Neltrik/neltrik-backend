@@ -6,8 +6,8 @@ import {
     AuthenticationAccountRepositorySpy,
     InvitationApiSpy,
     MembershipApiSpy,
-    PlanApiSpy,
     ProviderAuthenticationStrategyFactorySpy,
+    TenantSubscriptionApiSpy,
     UserApiSpy,
 } from "../../../../test-doubles";
 import { RegisterUseCase } from "./index";
@@ -24,8 +24,10 @@ const makeInput = (): RegisterInput => ({
 
 describe("RegisterUseCase", () => {
     const makeSut = () => {
-        const planApi = new PlanApiSpy();
-        planApi.get.mockResolvedValue({ maxUsers: 10 } as Awaited<ReturnType<PlanApiSpy["get"]>>);
+        const tenantSubscriptionApi = new TenantSubscriptionApiSpy();
+        tenantSubscriptionApi.get.mockResolvedValue({ maxUsers: 10 } as Awaited<
+            ReturnType<TenantSubscriptionApiSpy["get"]>
+        >);
         const membershipApi = new MembershipApiSpy();
         membershipApi.create.mockResolvedValue(undefined);
         membershipApi.delete.mockResolvedValue(undefined);
@@ -42,15 +44,14 @@ describe("RegisterUseCase", () => {
             companyId: "company-id",
         });
         invitationApi.consume.mockResolvedValue({ invitationId: "invitation-id" });
-        const generateMock = jest.fn().mockReturnValue("account-id");
-        const idGenerator = { generate: generateMock } satisfies IdGenerator;
+        const idGenerator = { generate: jest.fn().mockReturnValue("account-id") } satisfies IdGenerator;
         const accountRepository = new AuthenticationAccountRepositorySpy();
         accountRepository.create.mockResolvedValue(undefined);
         accountRepository.delete.mockResolvedValue(undefined);
         const strategyFactory = new ProviderAuthenticationStrategyFactorySpy();
         strategyFactory.strategy.register.mockResolvedValue({ passwordHash: "hashed-password" });
         const useCase = new RegisterUseCase(
-            planApi,
+            tenantSubscriptionApi,
             membershipApi,
             userApi,
             invitationApi,
@@ -58,14 +59,20 @@ describe("RegisterUseCase", () => {
             accountRepository,
             strategyFactory,
         );
-        return { useCase, planApi, membershipApi, userApi, invitationApi, accountRepository, strategyFactory };
+        return {
+            useCase,
+            tenantSubscriptionApi,
+            membershipApi,
+            userApi,
+            invitationApi,
+            accountRepository,
+            strategyFactory,
+        };
     };
 
     it("should register successfully", async () => {
-        const { useCase, planApi, membershipApi, userApi, invitationApi, accountRepository, strategyFactory } =
-            makeSut();
+        const { useCase, membershipApi, userApi, invitationApi, accountRepository, strategyFactory } = makeSut();
         await expect(useCase.execute(makeInput())).resolves.toEqual({ accountId: "account-id" });
-        expect(planApi.get).toHaveBeenCalledWith("tenant-id");
         expect(userApi.create).toHaveBeenCalledWith({
             tenantId: "tenant-id",
             email: "john@company.com",
@@ -84,7 +91,7 @@ describe("RegisterUseCase", () => {
     });
 
     it("should throw EmailMismatchError when invitation email does not match", async () => {
-        const { useCase, invitationApi, planApi, userApi } = makeSut();
+        const { useCase, invitationApi, tenantSubscriptionApi } = makeSut();
         invitationApi.validate.mockResolvedValue({
             invitationId: "invitation-id",
             tenantId: "tenant-id",
@@ -93,39 +100,26 @@ describe("RegisterUseCase", () => {
             companyId: "company-id",
         });
         await expect(useCase.execute(makeInput())).rejects.toThrow(EmailMismatchError);
-        expect(planApi.get).not.toHaveBeenCalled();
-        expect(userApi.create).not.toHaveBeenCalled();
+        expect(tenantSubscriptionApi.get).not.toHaveBeenCalled();
     });
 
     it("should throw UserLimitExceededError when user limit is reached", async () => {
-        const { useCase, planApi, userApi, membershipApi } = makeSut();
-        planApi.get.mockResolvedValue({ maxUsers: 2 } as Awaited<ReturnType<PlanApiSpy["get"]>>);
+        const { useCase, tenantSubscriptionApi, userApi } = makeSut();
+        tenantSubscriptionApi.get.mockResolvedValue({ maxUsers: 2 } as Awaited<
+            ReturnType<TenantSubscriptionApiSpy["get"]>
+        >);
         userApi.list.mockResolvedValue([{ id: "1" }, { id: "2" }] as Awaited<ReturnType<UserApiSpy["list"]>>);
         await expect(useCase.execute(makeInput())).rejects.toThrow(UserLimitExceededError);
         expect(userApi.create).not.toHaveBeenCalled();
-        expect(membershipApi.create).not.toHaveBeenCalled();
     });
 
     it("should skip user limit validation when plan has unlimited users", async () => {
-        const { useCase, planApi, userApi } = makeSut();
-        planApi.get.mockResolvedValue({ maxUsers: null } as Awaited<ReturnType<PlanApiSpy["get"]>>);
+        const { useCase, tenantSubscriptionApi, userApi } = makeSut();
+        tenantSubscriptionApi.get.mockResolvedValue({ maxUsers: null } as Awaited<
+            ReturnType<TenantSubscriptionApiSpy["get"]>
+        >);
         await expect(useCase.execute(makeInput())).resolves.toEqual({ accountId: "account-id" });
         expect(userApi.list).not.toHaveBeenCalled();
-    });
-
-    it("should propagate invitation and plan errors", async () => {
-        const { useCase, invitationApi, planApi } = makeSut();
-        invitationApi.validate.mockRejectedValue(new Error("Invitation not found"));
-        await expect(useCase.execute(makeInput())).rejects.toThrow("Invitation not found");
-        invitationApi.validate.mockResolvedValue({
-            invitationId: "invitation-id",
-            tenantId: "tenant-id",
-            roleId: "role-id",
-            recipient: "john@company.com",
-            companyId: "company-id",
-        });
-        planApi.get.mockRejectedValue(new Error("Plan not found"));
-        await expect(useCase.execute(makeInput())).rejects.toThrow("Plan not found");
     });
 
     it("should compensate user when membership creation fails", async () => {

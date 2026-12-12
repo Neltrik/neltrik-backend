@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { randomUUID } from "crypto";
 
 import { env } from "@/config/index";
+import { PlanApi } from "@/core/billing/api";
 import { UserApi } from "@/core/identity/api";
 import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES, NotificationApi } from "@/core/notifications/api";
 import { TenantApi } from "@/core/tenant/api";
@@ -14,6 +15,7 @@ import { ExpirationDate, TokenHash } from "../../../../domain/value-objects";
 @Injectable()
 export class RequestPasswordResetUseCase {
     constructor(
+        private readonly planApi: PlanApi,
         private readonly userApi: UserApi,
         private readonly notificationApi: NotificationApi,
         private readonly tenantApi: TenantApi,
@@ -41,6 +43,13 @@ export class RequestPasswordResetUseCase {
             await this.passwordResetRepository.create(reset, context);
         });
         const user = await this.userApi.getUserById(account.userId);
+        const plan = await this.planApi.get(user.tenantId);
+        if (plan.emailsPerMonth !== null) {
+            const emailCount = await this.notificationApi.countEmails();
+            if (emailCount >= plan.emailsPerMonth) {
+                return;
+            }
+        }
         const tenant = await this.tenantApi.getById(user.tenantId);
         await this.notificationApi.send({
             tenantId: user.tenantId,

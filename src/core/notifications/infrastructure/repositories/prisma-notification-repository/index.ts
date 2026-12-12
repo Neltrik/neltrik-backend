@@ -52,4 +52,12 @@ export class PrismaNotificationRepository extends NotificationRepository {
             data: NotificationMapper.toPersistence(notification),
         });
     }
+
+    public async listByEmail(): Promise<Notification[]> {
+        const notifications = await this.prisma.tenantClient.notification.findMany({
+            where: { channels: { has: "EMAIL" } },
+            orderBy: [{ createdAt: "desc" }],
+        });
+        return notifications.map((n) => NotificationMapper.toDomain(n));
+    }
 }

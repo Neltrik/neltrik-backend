@@ -7,4 +7,5 @@ export abstract class NotificationRepository {
     abstract findInAppByTenantAndRecipient(params: FindInAppByTenantAndRecipientParams): Promise<Notification[]>;
     abstract markAllInAppAsRead(tenantId: string, recipientId: string): Promise<number>;
     abstract update(notification: Notification): Promise<void>;
+    abstract listByEmail(): Promise<Notification[]>;
 }

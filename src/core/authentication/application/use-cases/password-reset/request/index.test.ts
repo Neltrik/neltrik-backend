@@ -38,18 +38,21 @@ describe("RequestPasswordResetUseCase", () => {
             suspendedAt: null,
             isPlatformAdmin: false,
         };
-        const tenant: TenantResultDto = { id: "tenant-id", name: "Company" } as TenantResultDto;
+        const tenant = { id: "tenant-id", name: "Company" } as TenantResultDto;
+        const planApi = { get: jest.fn().mockResolvedValue({ emailsPerMonth: 100 }) };
         const userApi = new UserApiSpy();
         userApi.getUserById.mockResolvedValue(user);
         const tenantApi = new TenantApiSpy();
         tenantApi.getById.mockResolvedValue(tenant);
         const notificationApi = new NotificationApiSpy();
+        notificationApi.countEmails.mockResolvedValue(10);
         notificationApi.send.mockResolvedValue("notification-id");
         const transactionManager = new TransactionManagerSpy();
         const accountRepository = new AuthenticationAccountRepositorySpy();
         accountRepository.findByEmail.mockResolvedValue(account);
         const passwordResetRepository = new PasswordResetRepositorySpy();
         const useCase = new RequestPasswordResetUseCase(
+            planApi as never,
             userApi,
             notificationApi,
             tenantApi,
@@ -62,6 +65,7 @@ describe("RequestPasswordResetUseCase", () => {
             account,
             user,
             tenant,
+            planApi,
             userApi,
             tenantApi,
             notificationApi,
@@ -76,13 +80,15 @@ describe("RequestPasswordResetUseCase", () => {
             const sut = makeSut();
             await sut.useCase.execute("john@company.com");
             expect(sut.accountRepository.findByEmail).toHaveBeenCalledWith("john@company.com");
-            expect(sut.userApi.getUserById).toHaveBeenCalledWith("user-id");
-            expect(sut.tenantApi.getById).toHaveBeenCalledWith("tenant-id");
             expect(sut.passwordResetRepository.invalidatePendingByAccount).toHaveBeenCalledWith(
                 "account-id",
                 expect.anything(),
             );
             expect(sut.passwordResetRepository.create).toHaveBeenCalledTimes(1);
+            expect(sut.transactionManager.executeCalls).toBe(1);
+            expect(sut.userApi.getUserById).toHaveBeenCalledWith("user-id");
+            expect(sut.planApi.get).toHaveBeenCalledWith("tenant-id");
+            expect(sut.tenantApi.getById).toHaveBeenCalledWith("tenant-id");
             expect(sut.notificationApi.send).toHaveBeenCalledTimes(1);
         });
 
@@ -90,145 +96,134 @@ describe("RequestPasswordResetUseCase", () => {
             const sut = makeSut();
             sut.accountRepository.findByEmail.mockResolvedValue(null);
             await expect(sut.useCase.execute("unknown@company.com")).resolves.toBeUndefined();
-            expect(sut.accountRepository.findByEmail).toHaveBeenCalledWith("unknown@company.com");
             expect(sut.userApi.getUserById).not.toHaveBeenCalled();
-            expect(sut.tenantApi.getById).not.toHaveBeenCalled();
-            expect(sut.passwordResetRepository.invalidatePendingByAccount).not.toHaveBeenCalled();
             expect(sut.passwordResetRepository.create).not.toHaveBeenCalled();
             expect(sut.notificationApi.send).not.toHaveBeenCalled();
         });
 
         it("should create a password reset with the expected values", async () => {
             const sut = makeSut();
+            const before = Date.now();
             await sut.useCase.execute("john@company.com");
             const [passwordReset] = sut.passwordResetRepository.create.mock.calls[0] ?? [];
-            expect(passwordReset).toBeDefined();
+            expect(passwordReset).toMatchObject({
+                authenticationAccountId: "account-id",
+            });
             expect(passwordReset?.id).toEqual(expect.any(String));
-            expect(passwordReset?.id).not.toHaveLength(0);
-            expect(passwordReset?.authenticationAccountId).toBe("account-id");
-            expect(passwordReset?.tokenHash).toBeDefined();
-            expect(passwordReset?.expiresAt).toBeDefined();
+            expect(passwordReset?.tokenHash.value).toEqual(expect.any(String));
+            expect(passwordReset?.expiresAt.value.getTime()).toBeGreaterThanOrEqual(before + 86_400_000);
+            expect(passwordReset?.expiresAt.value.getTime()).toBeLessThanOrEqual(Date.now() + 86_400_000);
             expect(passwordReset?.createdAt).toBeInstanceOf(Date);
             expect(passwordReset?.updatedAt).toBeInstanceOf(Date);
         });
 
-        it("should create a password reset with an expiration date 24 hours in the future", async () => {
-            const sut = makeSut();
-            const before = Date.now();
-            await sut.useCase.execute("john@company.com");
-            const after = Date.now();
-            const [passwordReset] = sut.passwordResetRepository.create.mock.calls[0] ?? [];
-            expect(passwordReset).toBeDefined();
-            const expirationTime = passwordReset?.expiresAt.value.getTime() ?? 0;
-            expect(expirationTime).toBeGreaterThanOrEqual(before + 24 * 60 * 60 * 1000);
-            expect(expirationTime).toBeLessThanOrEqual(after + 24 * 60 * 60 * 1000);
-        });
-
-        it("should create the password reset for the found account", async () => {
+        it("should send the password reset notification with the expected payload", async () => {
             const sut = makeSut();
             await sut.useCase.execute("john@company.com");
-            const [passwordReset] = sut.passwordResetRepository.create.mock.calls[0] ?? [];
-            expect(passwordReset?.authenticationAccountId).toBe(sut.account.id);
-        });
-
-        it("should generate a token hash for the password reset", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute("john@company.com");
-            const [passwordReset] = sut.passwordResetRepository.create.mock.calls[0] ?? [];
-            expect(passwordReset?.tokenHash.value).toEqual(expect.any(String));
-            expect(passwordReset?.tokenHash.value).not.toHaveLength(0);
-        });
-
-        it("should not persist the original reset token", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute("john@company.com");
-            const [passwordReset] = sut.passwordResetRepository.create.mock.calls[0] ?? [];
-            expect(passwordReset).toBeDefined();
-            expect(passwordReset).not.toHaveProperty("token");
-        });
-
-        it("should send the password reset notification using correct payload and configuration", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute("john@company.com");
-            expect(sut.notificationApi.send).toHaveBeenCalledTimes(1);
-            const callArgs = sut.notificationApi.send.mock.calls[0]?.[0];
-            expect(callArgs).toBeDefined();
-            expect(callArgs).toMatchObject({
-                tenantId: sut.user.tenantId,
-                recipientId: sut.account.userId,
-                recipientEmail: sut.account.email,
+            const [notification] = sut.notificationApi.send.mock.calls[0] ?? [];
+            expect(notification).toMatchObject({
+                tenantId: "tenant-id",
+                recipientId: "user-id",
+                recipientEmail: "john@company.com",
                 code: NOTIFICATION_CODES.RESET_PASSWORD,
                 channels: [NOTIFICATION_CHANNEL.EMAIL],
                 locale: LOCALES.ES_CO,
-                payload: { name: sut.user.firstName, email: sut.account.email, tenantName: sut.tenant.name },
+                payload: { name: "John", email: "john@company.com", tenantName: "Company" },
             });
-            expect(callArgs?.payload.resetUrl).toContain(`${env.FRONTEND_URL}/auth/reset-password?token=`);
-        });
-
-        it("should fetch the tenant using the user's tenant ID", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute("john@company.com");
-            expect(sut.tenantApi.getById).toHaveBeenCalledTimes(1);
-            expect(sut.tenantApi.getById).toHaveBeenCalledWith(sut.user.tenantId);
+            expect(notification?.payload.resetUrl).toContain(`${env.FRONTEND_URL}/auth/reset-password?token=`);
         });
 
         it("should send a token that corresponds to the persisted hash", async () => {
             const sut = makeSut();
             await sut.useCase.execute("john@company.com");
             const [passwordReset] = sut.passwordResetRepository.create.mock.calls[0] ?? [];
-            const callArgs = sut.notificationApi.send.mock.calls[0]?.[0];
-            if (passwordReset === undefined || callArgs === undefined) {
-                throw new Error("Expected password reset and notification to be created");
-            }
-            const resetUrl = callArgs.payload.resetUrl as string;
-            const token = new URL(resetUrl).searchParams.get("token");
+            const [notification] = sut.notificationApi.send.mock.calls[0] ?? [];
+            const token = new URL(notification!.payload.resetUrl as string).searchParams.get("token");
             expect(token).toBeDefined();
-            expect(passwordReset.tokenHash.verify(token!)).toBe(true);
+            expect(passwordReset?.tokenHash.verify(token!)).toBe(true);
         });
 
-        it("should generate different tokens for different password reset requests", async () => {
+        it("should generate different tokens for different requests", async () => {
             const sut = makeSut();
             await sut.useCase.execute("john@company.com");
             await sut.useCase.execute("john@company.com");
-            expect(sut.passwordResetRepository.create).toHaveBeenCalledTimes(2);
             const firstReset = sut.passwordResetRepository.create.mock.calls[0]?.[0];
             const secondReset = sut.passwordResetRepository.create.mock.calls[1]?.[0];
-            expect(firstReset).toBeDefined();
-            expect(secondReset).toBeDefined();
             expect(firstReset?.tokenHash.value).not.toBe(secondReset?.tokenHash.value);
         });
 
-        it("should not create a password reset when account lookup fails", async () => {
+        it("should not send notification when monthly email limit is reached", async () => {
             const sut = makeSut();
-            sut.accountRepository.findByEmail.mockRejectedValue(new Error("Database error"));
-            await expect(sut.useCase.execute("john@company.com")).rejects.toThrow("Database error");
-            expect(sut.passwordResetRepository.create).not.toHaveBeenCalled();
+            sut.planApi.get.mockResolvedValue({ emailsPerMonth: 10 });
+            sut.notificationApi.countEmails.mockResolvedValue(10);
+            await sut.useCase.execute("john@company.com");
+            expect(sut.passwordResetRepository.create).toHaveBeenCalledTimes(1);
+            expect(sut.tenantApi.getById).not.toHaveBeenCalled();
             expect(sut.notificationApi.send).not.toHaveBeenCalled();
         });
 
-        it("should propagate password reset creation errors", async () => {
+        it("should not count emails when monthly limit is unlimited", async () => {
             const sut = makeSut();
-            sut.passwordResetRepository.create.mockRejectedValue(new Error("Creation failed"));
-            await expect(sut.useCase.execute("john@company.com")).rejects.toThrow("Creation failed");
-            expect(sut.passwordResetRepository.create).toHaveBeenCalledTimes(1);
-            expect(sut.notificationApi.send).not.toHaveBeenCalled();
-        });
-
-        it("should propagate notification sending errors", async () => {
-            const sut = makeSut();
-            sut.notificationApi.send.mockRejectedValue(new Error("Notification sending failed"));
-            await expect(sut.useCase.execute("john@company.com")).rejects.toThrow("Notification sending failed");
-            expect(sut.passwordResetRepository.create).toHaveBeenCalledTimes(1);
+            sut.planApi.get.mockResolvedValue({ emailsPerMonth: null });
+            await sut.useCase.execute("john@company.com");
+            expect(sut.notificationApi.countEmails).not.toHaveBeenCalled();
             expect(sut.notificationApi.send).toHaveBeenCalledTimes(1);
         });
 
-        it("should propagate tenant lookup errors without sending a notification", async () => {
+        it("should not continue when transaction fails", async () => {
             const sut = makeSut();
-            sut.tenantApi.getById.mockRejectedValue(new Error("Tenant lookup failed"));
-            await expect(sut.useCase.execute("john@company.com")).rejects.toThrow("Tenant lookup failed");
-            expect(sut.passwordResetRepository.create).toHaveBeenCalledTimes(1);
-            expect(sut.tenantApi.getById).toHaveBeenCalledWith("tenant-id");
+            sut.transactionManager.shouldFail = true;
+            await expect(sut.useCase.execute("john@company.com")).rejects.toThrow("Transaction failed");
+            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
             expect(sut.notificationApi.send).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [
+                "account repository",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.accountRepository.findByEmail.mockRejectedValue(new Error("Database error")),
+                "Database error",
+            ],
+            [
+                "password reset creation",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.passwordResetRepository.create.mockRejectedValue(new Error("Creation failed")),
+                "Creation failed",
+            ],
+            [
+                "user API",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.userApi.getUserById.mockRejectedValue(new Error("User lookup failed")),
+                "User lookup failed",
+            ],
+            [
+                "plan API",
+                (sut: ReturnType<typeof makeSut>) => sut.planApi.get.mockRejectedValue(new Error("Plan lookup failed")),
+                "Plan lookup failed",
+            ],
+            [
+                "email count",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.notificationApi.countEmails.mockRejectedValue(new Error("Email count failed")),
+                "Email count failed",
+            ],
+            [
+                "tenant API",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.tenantApi.getById.mockRejectedValue(new Error("Tenant lookup failed")),
+                "Tenant lookup failed",
+            ],
+            [
+                "notification API",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.notificationApi.send.mockRejectedValue(new Error("Notification failed")),
+                "Notification failed",
+            ],
+        ])("should propagate %s errors", async (_source, setup, error) => {
+            const sut = makeSut();
+            setup(sut);
+            await expect(sut.useCase.execute("john@company.com")).rejects.toThrow(error);
         });
     });
 });

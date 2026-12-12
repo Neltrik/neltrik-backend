@@ -42,6 +42,7 @@ export class AuthorizationRoleApiSpy {
 
 export class NotificationApiSpy extends NotificationApi {
     public send = jest.fn<Promise<string>, [SendNotificationDto]>();
+    public countEmails = jest.fn<Promise<number>, [void]>();
 }
 
 export class TenantApiSpy extends TenantApi {

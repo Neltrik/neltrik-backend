@@ -6,31 +6,33 @@ import { NotificationApiSpy, TenantApiSpy, UserApiSpy } from "../../../test-doub
 import { SendInvitationEmailOutboxHandler } from "./index";
 
 const makeSut = () => {
+    const planApi = { get: jest.fn().mockResolvedValue({ emailsPerMonth: 100 }) };
     const userApi = new UserApiSpy();
-    userApi.getUserById.mockResolvedValueOnce({
-        id: "inviter-user-id",
-        firstName: "John",
-        lastName: "Doe",
-        email: "john@company.com",
-        createdAt: new Date(),
-        status: "ACTIVE",
-        suspendedAt: new Date(),
-        tenantId: "",
-        updatedAt: new Date(),
-        isPlatformAdmin: false,
-    });
-    userApi.getUserById.mockResolvedValue({
-        id: "user-id",
-        firstName: "Jane",
-        lastName: "Smith",
-        email: "jane@company.com",
-        createdAt: new Date(),
-        status: "ACTIVE",
-        suspendedAt: new Date(),
-        tenantId: "",
-        updatedAt: new Date(),
-        isPlatformAdmin: false,
-    });
+    userApi.getUserById
+        .mockResolvedValueOnce({
+            id: "inviter-user-id",
+            firstName: "John",
+            lastName: "Doe",
+            email: "john@company.com",
+            createdAt: new Date(),
+            status: "ACTIVE",
+            suspendedAt: new Date(),
+            tenantId: "",
+            updatedAt: new Date(),
+            isPlatformAdmin: false,
+        })
+        .mockResolvedValue({
+            id: "user-id",
+            firstName: "Jane",
+            lastName: "Smith",
+            email: "jane@company.com",
+            createdAt: new Date(),
+            status: "ACTIVE",
+            suspendedAt: new Date(),
+            tenantId: "",
+            updatedAt: new Date(),
+            isPlatformAdmin: false,
+        });
     const tenantApi = new TenantApiSpy();
     tenantApi.getById.mockResolvedValue({
         id: "tenant-id",
@@ -43,9 +45,10 @@ const makeSut = () => {
         type: "CUSTOMER",
     });
     const notificationApi = new NotificationApiSpy();
+    notificationApi.countEmails.mockResolvedValue(10);
     notificationApi.send.mockResolvedValue("notification-id");
-    const handler = new SendInvitationEmailOutboxHandler(userApi, notificationApi, tenantApi);
-    return { handler, userApi, tenantApi, notificationApi };
+    const handler = new SendInvitationEmailOutboxHandler(planApi as never, userApi, notificationApi, tenantApi);
+    return { handler, planApi, userApi, tenantApi, notificationApi };
 };
 
 const makeEvent = (): OutboxEventRecord => ({
@@ -68,21 +71,15 @@ describe("SendInvitationEmailOutboxHandler", () => {
         expect(handler.eventType).toBe("SEND_INVITATION_EMAIL");
     });
 
-    it("should retrieve inviter, recipient and tenant information", async () => {
-        const { handler, userApi, tenantApi } = makeSut();
-        await handler.handle(makeEvent());
-        expect(userApi.getUserById).toHaveBeenCalledTimes(2);
-        expect(userApi.getUserById).toHaveBeenNthCalledWith(1, "inviter-user-id");
-        expect(userApi.getUserById).toHaveBeenNthCalledWith(2, "user-id");
-        expect(tenantApi.getById).toHaveBeenCalledTimes(1);
-        expect(tenantApi.getById).toHaveBeenCalledWith("tenant-id");
-    });
-
-    it("should send an invitation email notification with the correct parameters", async () => {
-        const { handler, notificationApi } = makeSut();
-        await handler.handle(makeEvent());
-        expect(notificationApi.send).toHaveBeenCalledTimes(1);
-        expect(notificationApi.send).toHaveBeenCalledWith({
+    it("should send an invitation email successfully", async () => {
+        const sut = makeSut();
+        await sut.handler.handle(makeEvent());
+        expect(sut.planApi.get).toHaveBeenCalledWith("tenant-id");
+        expect(sut.notificationApi.countEmails).toHaveBeenCalledTimes(1);
+        expect(sut.userApi.getUserById).toHaveBeenNthCalledWith(1, "inviter-user-id");
+        expect(sut.userApi.getUserById).toHaveBeenNthCalledWith(2, "user-id");
+        expect(sut.tenantApi.getById).toHaveBeenCalledWith("tenant-id");
+        expect(sut.notificationApi.send).toHaveBeenCalledWith({
             tenantId: "tenant-id",
             recipientId: "user-id",
             recipientEmail: "jane@company.com",
@@ -98,45 +95,56 @@ describe("SendInvitationEmailOutboxHandler", () => {
         });
     });
 
-    it("should propagate inviter retrieval errors", async () => {
-        const { handler, userApi, notificationApi } = makeSut();
-        userApi.getUserById.mockRejectedValue(new Error("Inviter not found"));
-        await expect(handler.handle(makeEvent())).rejects.toThrow("Inviter not found");
-        expect(notificationApi.send).not.toHaveBeenCalled();
+    it("should not send invitation when monthly email limit is reached", async () => {
+        const sut = makeSut();
+        sut.planApi.get.mockResolvedValue({ emailsPerMonth: 10 });
+        sut.notificationApi.countEmails.mockResolvedValue(10);
+        await sut.handler.handle(makeEvent());
+        expect(sut.userApi.getUserById).not.toHaveBeenCalled();
+        expect(sut.tenantApi.getById).not.toHaveBeenCalled();
+        expect(sut.notificationApi.send).not.toHaveBeenCalled();
     });
 
-    it("should propagate recipient retrieval errors", async () => {
-        const { handler, userApi, notificationApi } = makeSut();
-        userApi.getUserById
-            .mockReset()
-            .mockResolvedValueOnce({
-                id: "inviter-user-id",
-                firstName: "John",
-                lastName: "Doe",
-                email: "john@company.com",
-                createdAt: new Date(),
-                status: "ACTIVE",
-                suspendedAt: new Date(),
-                tenantId: "",
-                updatedAt: new Date(),
-                isPlatformAdmin: false,
-            })
-            .mockRejectedValueOnce(new Error("Recipient not found"));
-        await expect(handler.handle(makeEvent())).rejects.toThrow("Recipient not found");
-        expect(notificationApi.send).not.toHaveBeenCalled();
+    it("should not count emails when monthly limit is unlimited", async () => {
+        const sut = makeSut();
+        sut.planApi.get.mockResolvedValue({ emailsPerMonth: null });
+        await sut.handler.handle(makeEvent());
+        expect(sut.notificationApi.countEmails).not.toHaveBeenCalled();
+        expect(sut.notificationApi.send).toHaveBeenCalledTimes(1);
     });
 
-    it("should propagate tenant retrieval errors", async () => {
-        const { handler, tenantApi, notificationApi } = makeSut();
-        tenantApi.getById.mockRejectedValue(new Error("Tenant not found"));
-        await expect(handler.handle(makeEvent())).rejects.toThrow("Tenant not found");
-        expect(notificationApi.send).not.toHaveBeenCalled();
-    });
-
-    it("should propagate notification sending errors", async () => {
-        const { handler, notificationApi } = makeSut();
-        notificationApi.send.mockRejectedValue(new Error("Notification failed"));
-        await expect(handler.handle(makeEvent())).rejects.toThrow("Notification failed");
-        expect(notificationApi.send).toHaveBeenCalledTimes(1);
+    it.each([
+        [
+            "plan API",
+            (sut: ReturnType<typeof makeSut>) => sut.planApi.get.mockRejectedValue(new Error("Plan lookup failed")),
+            "Plan lookup failed",
+        ],
+        [
+            "email count",
+            (sut: ReturnType<typeof makeSut>) =>
+                sut.notificationApi.countEmails.mockRejectedValue(new Error("Email count failed")),
+            "Email count failed",
+        ],
+        [
+            "inviter retrieval",
+            (sut: ReturnType<typeof makeSut>) =>
+                sut.userApi.getUserById.mockRejectedValue(new Error("Inviter not found")),
+            "Inviter not found",
+        ],
+        [
+            "tenant retrieval",
+            (sut: ReturnType<typeof makeSut>) => sut.tenantApi.getById.mockRejectedValue(new Error("Tenant not found")),
+            "Tenant not found",
+        ],
+        [
+            "notification sending",
+            (sut: ReturnType<typeof makeSut>) =>
+                sut.notificationApi.send.mockRejectedValue(new Error("Notification failed")),
+            "Notification failed",
+        ],
+    ])("should propagate %s errors", async (_source, setup, error) => {
+        const sut = makeSut();
+        setup(sut);
+        await expect(sut.handler.handle(makeEvent())).rejects.toThrow(error);
     });
 });

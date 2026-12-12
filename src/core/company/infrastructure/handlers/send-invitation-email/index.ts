@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { env } from "@/config/index";
+import { PlanApi } from "@/core/billing/api";
 import { UserApi } from "@/core/identity/api";
 import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES, NotificationApi } from "@/core/notifications/api";
 import { TenantApi } from "@/core/tenant/api";
@@ -11,6 +12,7 @@ export class SendInvitationEmailOutboxHandler extends OutboxHandler {
     public readonly eventType = "SEND_INVITATION_EMAIL";
 
     constructor(
+        private readonly planApi: PlanApi,
         private readonly userApi: UserApi,
         private readonly notificationApi: NotificationApi,
         private readonly tenantApi: TenantApi,
@@ -26,6 +28,13 @@ export class SendInvitationEmailOutboxHandler extends OutboxHandler {
             tenantId: string;
             inviterUserId: string;
         };
+        const plan = await this.planApi.get(tenantId);
+        if (plan.emailsPerMonth !== null) {
+            const emailCount = await this.notificationApi.countEmails();
+            if (emailCount >= plan.emailsPerMonth) {
+                return;
+            }
+        }
         const [inviterUser, user, tenant] = await Promise.all([
             this.userApi.getUserById(inviterUserId),
             this.userApi.getUserById(userId),

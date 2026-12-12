@@ -32,4 +32,5 @@ export class NotificationRepositorySpy extends NotificationRepository {
     public findInAppByTenantAndRecipient = jest.fn<Promise<Notification[]>, [FindInAppByTenantAndRecipientParams]>();
     public markAllInAppAsRead = jest.fn<Promise<number>, [string, string]>();
     public update = jest.fn<Promise<void>, [Notification]>();
+    public listByEmail = jest.fn<Promise<Notification[]>, [void]>();
 }

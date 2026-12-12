@@ -1,6 +1,12 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 
-import { ForbiddenError, OptimisticLockError, UnauthorizedError, UserLimitExceededError } from "@/shared/errors";
+import {
+    EmailLimitExceededError,
+    ForbiddenError,
+    OptimisticLockError,
+    UnauthorizedError,
+    UserLimitExceededError,
+} from "@/shared/errors";
 
 import { HttpStatusStrategy } from "../../contracts";
 
@@ -8,6 +14,7 @@ import { HttpStatusStrategy } from "../../contracts";
 export class GlobalDomainHttpStatusStrategy extends HttpStatusStrategy {
     public supports(exception: unknown): boolean {
         return (
+            exception instanceof EmailLimitExceededError ||
             exception instanceof ForbiddenError ||
             exception instanceof OptimisticLockError ||
             exception instanceof UnauthorizedError ||
@@ -16,6 +23,9 @@ export class GlobalDomainHttpStatusStrategy extends HttpStatusStrategy {
     }
 
     public resolve(exception: unknown): number {
+        if (exception instanceof EmailLimitExceededError) {
+            return HttpStatus.TOO_MANY_REQUESTS;
+        }
         if (exception instanceof ForbiddenError) {
             return HttpStatus.FORBIDDEN;
         }

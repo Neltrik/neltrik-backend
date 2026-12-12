@@ -1,12 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
-import { SendNotificationOhsUseCase } from "../../application/use-cases-ohs";
+import { ListNotificationsOhsUseCase, SendNotificationOhsUseCase } from "../../application/use-cases-ohs";
 import { NotificationApi } from "./contract";
 import { SendNotificationDto } from "./result.dto";
 
 @Injectable()
 export class NotificationApiImpl extends NotificationApi {
-    constructor(private readonly sendNotificationOhsUseCase: SendNotificationOhsUseCase) {
+    constructor(
+        private readonly listNotificationsOhsUseCase: ListNotificationsOhsUseCase,
+        private readonly sendNotificationOhsUseCase: SendNotificationOhsUseCase,
+    ) {
         super();
     }
 
@@ -21,5 +24,10 @@ export class NotificationApiImpl extends NotificationApi {
             locale: input.locale,
         });
         return id;
+    }
+
+    public async countEmails(): Promise<number> {
+        const emails = await this.listNotificationsOhsUseCase.execute();
+        return emails.length;
     }
 }

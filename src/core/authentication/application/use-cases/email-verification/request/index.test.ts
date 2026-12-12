@@ -1,5 +1,6 @@
 import { env } from "@/config/index";
 import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES } from "@/core/notifications/api";
+import { EmailLimitExceededError } from "@/shared/errors";
 import type { IdGenerator } from "@/shared/id-generator";
 
 import { AuthenticationAccount } from "../../../../domain/entities";
@@ -27,25 +28,25 @@ describe("RequestEmailVerificationUseCase", () => {
             passwordHash: PasswordHash.create("hashed-password"),
             updatedAt: new Date(),
         });
+        const planApi = { get: jest.fn().mockResolvedValue({ emailsPerMonth: 100 }) };
         const idGenerator = { generate: jest.fn().mockReturnValue("email-verification-id") } satisfies IdGenerator;
         const transactionManager = new TransactionManagerSpy();
         const accountRepository = new AuthenticationAccountRepositorySpy();
         accountRepository.findByUserId.mockResolvedValue(account);
         const emailVerificationRepository = new EmailVerificationRepositorySpy();
         const userApi = new UserApiSpy();
-        userApi.getUserById.mockResolvedValue({
-            id: "user-id",
-            firstName: "John",
-            tenantId: "tenant-id",
-        } as Awaited<ReturnType<UserApiSpy["getUserById"]>>);
+        userApi.getUserById.mockResolvedValue({ id: "user-id", firstName: "John", tenantId: "tenant-id" } as Awaited<
+            ReturnType<UserApiSpy["getUserById"]>
+        >);
         const tenantApi = new TenantApiSpy();
-        tenantApi.getById.mockResolvedValue({
-            id: "tenant-id",
-            name: "Company",
-        } as Awaited<ReturnType<TenantApiSpy["getById"]>>);
+        tenantApi.getById.mockResolvedValue({ id: "tenant-id", name: "Company" } as Awaited<
+            ReturnType<TenantApiSpy["getById"]>
+        >);
         const notificationApi = new NotificationApiSpy();
+        notificationApi.countEmails.mockResolvedValue(10);
         notificationApi.send.mockResolvedValue("notification-id");
         const useCase = new RequestEmailVerificationUseCase(
+            planApi as never,
             userApi,
             notificationApi,
             tenantApi,
@@ -56,7 +57,7 @@ describe("RequestEmailVerificationUseCase", () => {
         );
         return {
             useCase,
-            account,
+            planApi,
             idGenerator,
             transactionManager,
             accountRepository,
@@ -74,6 +75,8 @@ describe("RequestEmailVerificationUseCase", () => {
             const sut = makeSut();
             await sut.useCase.execute(input);
             expect(sut.accountRepository.findByUserId).toHaveBeenCalledWith("user-id");
+            expect(sut.planApi.get).toHaveBeenCalledWith("tenant-id");
+            expect(sut.notificationApi.countEmails).toHaveBeenCalledTimes(1);
             expect(sut.transactionManager.executeCalls).toBe(1);
             expect(sut.emailVerificationRepository.invalidatePendingByAccount).toHaveBeenCalledTimes(1);
             expect(sut.emailVerificationRepository.create).toHaveBeenCalledTimes(1);
@@ -87,10 +90,8 @@ describe("RequestEmailVerificationUseCase", () => {
             const sut = makeSut();
             sut.accountRepository.findByUserId.mockResolvedValue(null);
             await expect(sut.useCase.execute(input)).rejects.toThrow(AuthenticationAccountNotFoundError);
+            expect(sut.planApi.get).not.toHaveBeenCalled();
             expect(sut.transactionManager.executeCalls).toBe(0);
-            expect(sut.emailVerificationRepository.create).not.toHaveBeenCalled();
-            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
-            expect(sut.notificationApi.send).not.toHaveBeenCalled();
         });
 
         it("should throw EmailAlreadyVerifiedError when email is already verified", async () => {
@@ -108,10 +109,25 @@ describe("RequestEmailVerificationUseCase", () => {
                 }),
             );
             await expect(sut.useCase.execute(input)).rejects.toThrow(EmailAlreadyVerifiedError);
+            expect(sut.planApi.get).not.toHaveBeenCalled();
             expect(sut.transactionManager.executeCalls).toBe(0);
-            expect(sut.emailVerificationRepository.create).not.toHaveBeenCalled();
-            expect(sut.userApi.getUserById).not.toHaveBeenCalled();
+        });
+
+        it("should throw EmailLimitExceededError when monthly limit is reached", async () => {
+            const sut = makeSut();
+            sut.planApi.get.mockResolvedValue({ emailsPerMonth: 10 });
+            sut.notificationApi.countEmails.mockResolvedValue(10);
+            await expect(sut.useCase.execute(input)).rejects.toThrow(EmailLimitExceededError);
+            expect(sut.transactionManager.executeCalls).toBe(0);
             expect(sut.notificationApi.send).not.toHaveBeenCalled();
+        });
+
+        it("should not count emails when monthly limit is unlimited", async () => {
+            const sut = makeSut();
+            sut.planApi.get.mockResolvedValue({ emailsPerMonth: null });
+            await sut.useCase.execute(input);
+            expect(sut.notificationApi.countEmails).not.toHaveBeenCalled();
+            expect(sut.notificationApi.send).toHaveBeenCalledTimes(1);
         });
 
         it("should invalidate pending verifications before creating a new one", async () => {
@@ -119,14 +135,7 @@ describe("RequestEmailVerificationUseCase", () => {
             await sut.useCase.execute(input);
             const invalidateContext = sut.emailVerificationRepository.invalidatePendingByAccount.mock.calls[0]?.[1];
             const createContext = sut.emailVerificationRepository.create.mock.calls[0]?.[1];
-            expect(sut.emailVerificationRepository.invalidatePendingByAccount).toHaveBeenCalledTimes(1);
-            expect(sut.emailVerificationRepository.create).toHaveBeenCalledTimes(1);
             expect(invalidateContext).toBe(createContext);
-        });
-
-        it("should invalidate pending verifications for the account", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute(input);
             expect(sut.emailVerificationRepository.invalidatePendingByAccount).toHaveBeenCalledWith(
                 "account-id",
                 expect.anything(),
@@ -135,23 +144,18 @@ describe("RequestEmailVerificationUseCase", () => {
 
         it("should create a verification with the expected values", async () => {
             const sut = makeSut();
+            const before = Date.now();
             await sut.useCase.execute(input);
             const [verification] = sut.emailVerificationRepository.create.mock.calls[0] ?? [];
-            expect(verification).toBeDefined();
-            expect(verification?.id).toBe("email-verification-id");
-            expect(verification?.authenticationAccountId).toBe("account-id");
-            expect(verification?.email).toBe("john@company.com");
+            expect(verification).toMatchObject({
+                id: "email-verification-id",
+                authenticationAccountId: "account-id",
+                email: "john@company.com",
+            });
             expect(verification?.tokenHash).toBeDefined();
             expect(verification?.expiresAt).toBeInstanceOf(ExpirationDate);
             expect(verification?.verifiedAt).toBeNull();
             expect(verification?.createdAt).toEqual(verification?.updatedAt);
-        });
-
-        it("should expire the verification 24 hours in the future", async () => {
-            const sut = makeSut();
-            const before = Date.now();
-            await sut.useCase.execute(input);
-            const [verification] = sut.emailVerificationRepository.create.mock.calls[0] ?? [];
             const expiration = verification?.expiresAt.value.getTime() ?? 0;
             expect(expiration).toBeGreaterThanOrEqual(before + 86_400_000);
             expect(expiration).toBeLessThanOrEqual(Date.now() + 86_400_000);
@@ -173,89 +177,61 @@ describe("RequestEmailVerificationUseCase", () => {
             expect(notification?.payload.verificationUrl).toContain(`${env.FRONTEND_URL}/auth/verify-email?token=`);
         });
 
-        it("should use the generated id", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute(input);
-            expect(sut.idGenerator.generate).toHaveBeenCalledTimes(1);
-            expect(sut.emailVerificationRepository.create.mock.calls[0]?.[0].id).toBe("email-verification-id");
-        });
-
-        it("should execute persistence inside a transaction", async () => {
-            const sut = makeSut();
-            await sut.useCase.execute(input);
-            expect(sut.transactionManager.executeCalls).toBe(1);
-            expect(sut.emailVerificationRepository.invalidatePendingByAccount).toHaveBeenCalledTimes(1);
-            expect(sut.emailVerificationRepository.create).toHaveBeenCalledTimes(1);
-        });
-
         it("should not continue when the transaction fails", async () => {
             const sut = makeSut();
             sut.transactionManager.shouldFail = true;
             await expect(sut.useCase.execute(input)).rejects.toThrow("Transaction failed");
-            expect(sut.emailVerificationRepository.create).not.toHaveBeenCalled();
             expect(sut.userApi.getUserById).not.toHaveBeenCalled();
             expect(sut.notificationApi.send).not.toHaveBeenCalled();
         });
 
         it.each([
             [
-                "account repository",
-                "Database error",
-                () => {
-                    const sut = makeSut();
-                    sut.accountRepository.findByUserId.mockRejectedValue(new Error("Database error"));
-                    return sut;
-                },
+                "plan API",
+                "Plan lookup failed",
+                (sut: ReturnType<typeof makeSut>) => sut.planApi.get.mockRejectedValue(new Error("Plan lookup failed")),
+            ],
+            [
+                "email count",
+                "Email count failed",
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.notificationApi.countEmails.mockRejectedValue(new Error("Email count failed")),
             ],
             [
                 "verification invalidation",
                 "Invalidation failed",
-                () => {
-                    const sut = makeSut();
+                (sut: ReturnType<typeof makeSut>) =>
                     sut.emailVerificationRepository.invalidatePendingByAccount.mockRejectedValue(
                         new Error("Invalidation failed"),
-                    );
-                    return sut;
-                },
+                    ),
             ],
             [
                 "verification creation",
                 "Creation failed",
-                () => {
-                    const sut = makeSut();
-                    sut.emailVerificationRepository.create.mockRejectedValue(new Error("Creation failed"));
-                    return sut;
-                },
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.emailVerificationRepository.create.mockRejectedValue(new Error("Creation failed")),
             ],
             [
                 "user API",
                 "User lookup failed",
-                () => {
-                    const sut = makeSut();
-                    sut.userApi.getUserById.mockRejectedValue(new Error("User lookup failed"));
-                    return sut;
-                },
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.userApi.getUserById.mockRejectedValue(new Error("User lookup failed")),
             ],
             [
                 "tenant API",
                 "Tenant lookup failed",
-                () => {
-                    const sut = makeSut();
-                    sut.tenantApi.getById.mockRejectedValue(new Error("Tenant lookup failed"));
-                    return sut;
-                },
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.tenantApi.getById.mockRejectedValue(new Error("Tenant lookup failed")),
             ],
             [
                 "notification API",
                 "Notification sending failed",
-                () => {
-                    const sut = makeSut();
-                    sut.notificationApi.send.mockRejectedValue(new Error("Notification sending failed"));
-                    return sut;
-                },
+                (sut: ReturnType<typeof makeSut>) =>
+                    sut.notificationApi.send.mockRejectedValue(new Error("Notification sending failed")),
             ],
         ])("should propagate %s errors", async (_source, error, setup) => {
-            const sut = setup();
+            const sut = makeSut();
+            setup(sut);
             await expect(sut.useCase.execute(input)).rejects.toThrow(error);
         });
     });

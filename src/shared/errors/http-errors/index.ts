@@ -1,3 +1,4 @@
+export * from "./email-limit-exceeded";
 export * from "./forbidden";
 export * from "./optimistic-lock";
 export * from "./unauthorized";

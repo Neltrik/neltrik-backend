@@ -81,7 +81,7 @@ import { InvitationController, TenantController, TenantLifecycleController } fro
     ],
     imports: [
         forwardRef(() => AuthorizationModule),
-        BillingModule,
+        forwardRef(() => BillingModule),
         forwardRef(() => CompanyModule),
         forwardRef(() => IdentityModule),
     ],

@@ -27,7 +27,6 @@ El módulo Billing no administra:
 - El cobro recurrente ni la gestión de métodos de pago.
 - El conteo del uso real de recursos (bytes de storage consumidos, número de usuarios activos, emails enviados).
 - El bloqueo de acciones cuando se excede un límite (eso lo hace el módulo que ejecuta la acción, como File Storage o Identity).
-- La gestión operativa de cuotas (ej: `FileQuota` sigue siendo la raíz del agregado y dueño del dominio de storage).
 - Empresas (`Companies`).
 - Identidades de usuarios, autenticación ni sesiones.
 - Definición de roles, permisos ni reglas de autorización.
@@ -288,7 +287,7 @@ Plan (global, definido por la plataforma)
 | `BillingAccountId` | `TenantId`                                         |
 | `CustomerId`       | `TenantId`                                         |
 
-> **Nota:** El dominio **Billing** administra planes y suscripciones de Tenants. Conceptos como Subscription (muy genérico), Tier, Package o PricingPlan no deben utilizarse como sinónimos de Plan. Conceptos como Quota, Usage, Invoice, Payment o Charge no forman parte del MVP de Billing: las quotas operativas (ej: FileQuota) pertenecen a cada módulo dueño del recurso, y los pagos/facturación pertenecerán a un futuro módulo Payments. El Tenant es el cliente que paga; el Plan es lo que contrató; la TenantSubscription es el vínculo entre ambos.
+> **Nota:** El dominio **Billing** administra planes y suscripciones de Tenants. Conceptos como Subscription (muy genérico), Tier, Package o PricingPlan no deben utilizarse como sinónimos de Plan. Conceptos como Quota, Usage, Invoice, Payment o Charge no forman parte del MVP de Billing: las quotas operativas pertenecen a cada módulo dueño del recurso, y los pagos/facturación pertenecerán a un futuro módulo Payments. El Tenant es el cliente que paga; el Plan es lo que contrató; la TenantSubscription es el vínculo entre ambos.
 
 ---
 
@@ -301,7 +300,6 @@ Plan (global, definido por la plataforma)
 - Conceptos como `Company`, `CompanyStatus` o `Membership` pertenecen al dominio Company.
 - Conceptos como `User`, `UserStatus` o `Email` pertenecen al dominio Identity.
 - Conceptos como `Role`, `Permission`, `Policy` o `Authorization` pertenecen al dominio Authorization.
-- Conceptos como `FileQuota`, `File` o `Storage` pertenecen al dominio File Storage.
 - Conceptos como `Plan`, `TenantSubscription`, `PlanLimits` o `SubscriptionStatus` pertenecen al dominio Billing.
 - La `TenantSubscription` referencia a `Tenant` (por `tenantId`) y a `Plan` (por `planId`), pero no administra sus reglas de negocio (esas pertenecen a Tenant y al catálogo global de Billing).
 

@@ -11,7 +11,6 @@ const TENANT_MODELS = [
     "Invitation",
     "AuditEvent",
     "File",
-    "FileQuota",
     "Notification",
     "NotificationPreference",
     "Company",

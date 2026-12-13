@@ -19,7 +19,7 @@ El módulo **File Storage** es responsable de:
 
 - Recibir archivos provenientes de cualquier módulo de negocio.
 - Validar archivos en múltiples niveles (extensión, MIME declarado, magic bytes).
-- Validar el tamaño de los archivos contra los límites definidos.
+- Validar el tamaño de los archivos contra los límites definidos por el plan del tenant (consultando al módulo Billing).
 - Definir y mantener el catálogo oficial de propósitos de archivo (purpose).
 - Definir y mantener el catálogo oficial de tipos MIME permitidos.
 - Almacenar los binarios en el proveedor de storage configurado.
@@ -30,7 +30,6 @@ El módulo **File Storage** es responsable de:
 - Generar URLs de acceso a los archivos cuando corresponda.
 - Procesar archivos según su propósito (extracción de texto, thumbnails, OCR).
 - Gestionar el ciclo de vida de los archivos (activo, archivado, eliminado).
-- Gestionar las cuotas de almacenamiento por tenant.
 - Detectar y gestionar contenido malicioso (antivirus).
 - Mantener la consistencia entre la base de datos y el proveedor de storage.
 - Garantizar que cada tenant solo acceda a sus propios archivos.
@@ -53,7 +52,7 @@ El módulo **File Storage** no administra:
 - La decisión de qué archivos debe tener un módulo de negocio.
 - La auditoría de las acciones sobre archivos.
 - La notificación a usuarios sobre eventos de archivos.
-- Estas responsabilidades pertenecen a sus respectivos módulos del Core.
+- La definición de los límites de almacenamiento por plan (responsabilidad del módulo Billing).
 
 > **Nota:** **File Storage** puede consultar información proporcionada por otros módulos mediante sus interfaces públicas (api/), pero no debe administrar sus entidades ni duplicar sus reglas de negocio. En particular, no sabe qué es un CV, una nómina o un contrato: solo sabe que son archivos con un purpose determinado.
 
@@ -89,9 +88,10 @@ Los archivos se consumen mediante:
     Ingestion            Management          Delivery
         │                    │                    │
         ▼                    ▼                    ▼
-   Validación          Versionado          Descarga
-   Almacenamiento      Cuotas              Preview
-   Antivirus           Ciclo de vida       URLs
+   Validación          Versionado              Descarga
+   Almacenamiento      Validación              Preview
+   Antivirus           de límites                URLs
+        │              Ciclo de vida              │
         │                    │                    │
         └────────────────────┼────────────────────┘
                              │
@@ -111,6 +111,12 @@ Los archivos se consumen mediante:
 El módulo **File Storage** podrá depender de otros módulos del Core exclusivamente mediante sus interfaces públicas (api/).
 
 La comunicación deberá respetar la arquitectura modular definida por **Neltrik** y no deberá importar directamente elementos internos de otros módulos.
+
+El módulo **File Storage** depende de:
+
+- **Billing** (vía `TenantSubscriptionApi`): Para consultar el plan del tenant y obtener el límite de almacenamiento (`storageBytes`).
+- **Tenant** (vía `TenantApi`): Para validar la existencia del tenant.
+- **Identity** (vía `UserApi`): Para validar la existencia del owner.
 
 El módulo **File Storage** expone:
 
@@ -147,7 +153,6 @@ Los Módulos del Core inician operaciones sobre archivos a través de FileStorag
 
 - File _(se valida en el Paso 3)_
 - File Version _(se valida en el Paso 3)_
-- File Quota _(se valida en el Paso 3)_
 - Storage Provider _(se valida en el Paso 3)_
 - Antivirus Scan _(se valida en el Paso 3)_
 
@@ -172,9 +177,9 @@ Los Módulos del Core inician operaciones sobre archivos a través de FileStorag
 - Replace
 - Archive
 - Delete
-- Quota
 - Antivirus Scan
 - Processing (extracción de texto, thumbnails, OCR)
+- Storage Usage _(calculado por agregación)_
 - Retention _(futuro)_
 - Compliance _(futuro)_
 - Reconciliación DB ↔ Storage _(futuro)_
@@ -190,12 +195,9 @@ Los Módulos del Core inician operaciones sobre archivos a través de FileStorag
 
 Después del análisis del dominio se definieron las siguientes entidades para el MVP.
 
-| Concepto   | Estado        |
-| ---------- | ------------- |
-| File       | ✅ Confirmada |
-| File Quota | ✅ Confirmada |
-
-> **Nota:** **FileQuota** es raíz de su propio agregado porque: Tiene identidad propia, Tiene su propio ciclo de vida, no depende de File (depende de Tenant), tiene su propio repositorio.
+| Concepto | Estado        |
+| -------- | ------------- |
+| File     | ✅ Confirmada |
 
 > **Nota:** **File Version** y **Antivirus Scan** no se modelan como entidades. Se modelan como value objects dentro del agregado File, ya que no poseen identidad propia ni ciclo de vida independiente.
 
@@ -204,15 +206,13 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 ## Parte A — Relaciones
 
 ```text
-        Tenant
+       Tenant
             │
-            ├── File
-            │       │
-            │       └── FileVersion
-            │               │
-            │               └── AntivirusScan
-            │
-            └── FileQuota
+            └── File
+                    │
+                    └── FileVersion
+                            │
+                            └── AntivirusScan
 ```
 
 > **Nota:** Todo **File** pertenece obligatoriamente a un único **Tenant**, el cual proporciona el contexto organizacional utilizado para garantizar el aislamiento de la información entre organizaciones.
@@ -220,8 +220,6 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 > **Nota:** Todo **File** posee un owner (el actor que lo subió o al que pertenece), que es un **User** del mismo **Tenant**.
 
 > **Nota:** Todo **File** contiene una o más `FileVersion`, que representan el historial de reemplazos del archivo. Las versiones no existen de forma independiente.
-
-> **Nota:** Cada **Tenant** posee exactamente una **FileQuota**, que representa su límite y uso de almacenamiento.
 
 ---
 
@@ -244,6 +242,16 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 - Un File puede archivarse sin ser eliminado.
 - Un File puede solicitarse su eliminación, pero no se elimina físicamente mientras existan versiones asociadas.
 - Los File de un Tenant nunca son accesibles desde otro Tenant.
+
+### Validación de límites de almacenamiento
+
+- Antes de aceptar un nuevo File o un reemplazo, el sistema consulta el plan del tenant al módulo Billing (vía `TenantSubscriptionApi`).
+- El sistema calcula el uso actual de almacenamiento del tenant mediante la agregación (`SUM`) de los tamaños de todos los archivos no eliminados del tenant.
+- Si el plan del tenant define un límite de almacenamiento (`storageBytes`), el sistema verifica que `usedBytes + newFileSize <= plan.storageBytes`.
+- Si la verificación falla, la operación de upload o replace se rechaza con el error `STORAGE_LIMIT_EXCEEDED`.
+- Si el plan del tenant no define un límite (`storageBytes = null`), la validación se omite y la operación procede sin restricción de almacenamiento.
+- La verificación se ejecuta antes de almacenar el binario, para evitar consumir recursos innecesarios.
+- La verificación solo puede ser ejecutada por el sistema, no por un actor.
 
 ---
 
@@ -271,22 +279,12 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 
 ---
 
-### FileQuota
-
-- Toda FileQuota pertenece obligatoriamente a un único Tenant.
-- Toda FileQuota posee un límite de almacenamiento definido.
-- Toda FileQuota posee un uso de almacenamiento actual.
-- Toda FileQuota puede generar advertencias al acercarse a su límite.
-- Toda FileQuota puede bloquear nuevas subidas al alcanzar su límite.
-- El uso de una FileQuota se incrementa al confirmar una subida.
-- El uso de una FileQuota se decrementa al eliminar definitivamente un archivo.
-- Los Tenant no comparten cuotas entre sí.
-
 ### Creación del File
 
 - Todo File debe pertenecer obligatoriamente a un Tenant.
 - Todo File debe tener un purpose válido.
 - Todo File debe tener un tamaño dentro del límite permitido para su purpose.
+- Todo File debe respetar el límite de almacenamiento del plan del tenant (ver sección "Validación de límites de almacenamiento").
 - Todo File debe pasar las validaciones de tipo (extensión, MIME declarado, magic bytes) antes de ser almacenado.
 - Todo File debe ser escaneado por antivirus antes de estar disponible.
 - La creación de un File solo se considera completada cuando existe al menos una FileVersion almacenada y su AntivirusScan asociado es CLEAN.
@@ -321,7 +319,6 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 | ----------------------- | --------------------- | ------------ | --------------------------------------------------------------------------------------------- |
 | Archivo                 | `File`                | Entidad      | Recurso almacenado que pertenece a un Tenant y posee metadata, binario y ciclo de vida.       |
 | Versión de Archivo      | `FileVersion`         | Value Object | Representa una versión concreta del binario de un File.                                       |
-| Cuota de Archivos       | `FileQuota`           | Entidad      | Límite y uso de almacenamiento asociado a un Tenant.                                          |
 | Escaneo de Antivirus    | `AntivirusScan`       | Value Object | Resultado del análisis de seguridad de una FileVersion.                                       |
 | Propósito del Archivo   | `FilePurpose`         | Value Object | Define el uso previsto de un File (CV, AVATAR, DOCUMENT, etc.).                               |
 | Estado del Archivo      | `FileStatus`          | Enum         | Estados posibles durante el ciclo de vida de un File.                                         |
@@ -334,6 +331,7 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 | Proveedor de Storage    | `StorageProvider`     | Concepto     | Servicio subyacente donde se almacenan los binarios (B2, local, etc.).                        |
 | Recurso Vinculado       | `LinkedResource`      | Concepto     | Referencia polimórfica (`resourceType + resourceId`) que asocia un File a un recurso externo. |
 | Propietario del Archivo | `FileOwner`           | Concepto     | User que subió o posee el File.                                                               |
+| Uso de Almacenamiento   | `StorageUsage`        | Concepto     | Total de bytes consumidos por los archivos de un Tenant, calculado por agregación.            |
 | Subida                  | `Upload`              | Acción       | Operación mediante la cual un actor incorpora un File al sistema.                             |
 | Descarga                | `Download`            | Acción       | Operación mediante la cual un actor obtiene el binario de un File.                            |
 | Reemplazo               | `Replace`             | Acción       | Operación que genera una nueva FileVersion y archiva la anterior.                             |
@@ -360,6 +358,7 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 | AttachmentId               | FileId  |
 | DocumentId                 | FileId  |
 | AssetId                    | FileId  |
+| Quota                      | —       |
 
 > **Nota:** El dominio **File Storage** administra archivos de cualquier tipo. Conceptos como Attachment, Document, Asset, Media u Object no deben utilizarse como sinónimos de File dentro de este dominio. Cada archivo, independientemente de su propósito, es un File.
 
@@ -374,6 +373,7 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 - Conceptos como User, UserStatus o UserIdentity pertenecen al dominio Identity.
 - Conceptos como Role, Permission, Policy o Authorization pertenecen al dominio Authorization.
 - Conceptos como Session, Password, AccessToken o Authentication pertenecen al dominio Authentication.
+- Conceptos como Plan, Subscription, storageBytes, maxUsers o emailsPerMonth pertenecen al dominio Billing.
 - El dominio File Storage no conoce el significado de negocio de un archivo: solo conoce su FilePurpose, su metadata y su binario.
 
 # Resultado
@@ -395,10 +395,12 @@ Este documento debe mantenerse actualizado conforme evolucione el dominio y cons
 
 ## Dependencias del dominio
 
-El dominio **File Storage** no depende de ningún otro dominio del Core para operar. Es un dominio transversal que administra archivos de forma autónoma.
+El dominio **File Storage** depende de los siguientes dominios del Core mediante sus interfaces públicas (api/):
+
+- **Billing** (vía `TenantSubscriptionApi`): Para consultar el plan del tenant y obtener el límite de almacenamiento (`storageBytes`).
+- **Tenant** (vía `TenantApi`): Para validar la existencia del tenant.
+- **Identity** (vía `UserApi`): Para validar la existencia del owner.
 
 Los demás dominios pueden utilizar **File Storage** para asociar archivos a sus recursos mediante referencias polimórficas (resourceType + resourceId), sin que **File Storage** conozca sus entidades.
 
-El dominio **File Storage** referencia externamente a Tenant y Identity únicamente mediante identificadores (tenantId, ownerId), sin acoplamiento estructural.
-
-El dominio **File Storage** únicamente puede depender de componentes ubicados en shared.
+El dominio **File Storage** únicamente puede depender de componentes ubicados en shared y de las APIs públicas de los dominios mencionados.

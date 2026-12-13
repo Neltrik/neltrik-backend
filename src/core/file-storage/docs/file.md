@@ -63,35 +63,19 @@ User (owner)
 Resource (polimórfico)
 
 1 ─────── N Files
-
-Tenant
-
-1 ─────── 1 FileQuota
 ```
-
-### Descripción
 
 ## Descripción
 
 - Un `Tenant` puede tener múltiples `Files`.
-
 - Todo `File` pertenece a un único `Tenant`.
-
 - Un `User` puede ser `owner` de múltiples `Files`.
-
 - Todo `File` posee un único `owner` (`ownerId`).
-
 - Un `File` está asociado a un único `Resource` externo, mediante una referencia polimórfica.
-
 - Un `Resource` puede tener múltiples `Files` asociados.
-
 - El `Tenant` proporciona el contexto organizacional utilizado para garantizar el aislamiento de los archivos.
 
-- Cada `Tenant` posee exactamente una `FileQuota`, que representa su límite y uso de almacenamiento.
-
 > **Nota:** La relación con **Resource** es polimórfica. No existe una entidad **Resource** real ni una FK. **File** almacena `resourceType` (ej: `USER`, `CANDIDATE`, `TENANT`) y `resourceId` (el identificador del recurso), y la integridad se garantiza a nivel aplicación. Cada módulo de negocio es responsable de asociar sus propios recursos a los archivos que consume.
-
-> **Nota:** La entidad **FileQuota** no se relaciona directamente con **File**. Ambas entidades dependen del **Tenant**, pero no se referencian entre sí. La relación entre un **File** y su **FileQuota** es indirecta, a través del **Tenant** al que ambos pertenecen. Cuando un **File** se crea o se elimina, el sistema consulta y actualiza la **FileQuota** del **Tenant** correspondiente.
 
 > **Nota:** La administración del **Tenant** pertenece al dominio **Tenant**. La administración del **User** pertenece al dominio **Identity**. La entidad **File** únicamente mantiene referencias (`tenantId`, `ownerId`) a dichos dominios, sin acoplamiento estructural.
 
@@ -221,7 +205,7 @@ Representa el propósito del archivo.
 
 - La creación de un archivo solo se considera completada cuando su `FileVersion` inicial existe y su `AntivirusScan` asociado es `CLEAN`.
 
-- La creación de un archivo consume de la `FileQuota` del `Tenant`.
+- Antes de crear un archivo, el sistema valida que el `Tenant` no exceda el límite de almacenamiento definido en su plan (consultando al módulo Billing).
 
 - La creación de un archivo solo puede ser realizada por un actor autorizado.
 
@@ -236,7 +220,7 @@ Representa el propósito del archivo.
 - El `File` actualiza su `size` al tamaño de la nueva versión.
 - El `File` actualiza su `checksum` al de la nueva versión.
 - La nueva `FileVersion` pasa por el mismo flujo de validación y escaneo que una versión inicial.
-- El reemplazo consume de la `FileQuota` del `Tenant` por el `size` de la nueva versión.
+- Antes de reemplazar un archivo, el sistema valida que el `Tenant` no exceda el límite de almacenamiento definido en su plan (considerando el `size` de la nueva versión).
 - El reemplazo solo puede ser realizado por un actor autorizado.
 
 ## 4.3 Eliminación
@@ -251,7 +235,7 @@ Representa el propósito del archivo.
 
 - Un archivo eliminado conserva sus `FileVersion` y sus `AntivirusScan` (eliminación lógica).
 
-- Un archivo eliminado libera su consumo de la `FileQuota` del `Tenant`.
+- Un archivo eliminado reduce el uso de almacenamiento del `Tenant` (calculado por agregación).
 
 - La eliminación física del binario puede ejecutarse posteriormente por políticas de costo o retención.
 
@@ -279,7 +263,7 @@ Representa el propósito del archivo.
 
 - La descarga no modifica el estado del archivo.
 
-- La descarga no modifica la `FileQuota` del `Tenant`.
+- La descarga no modifica el uso de almacenamiento del `Tenant`.
 
 ## 4.5 Reconciliación
 
@@ -323,7 +307,7 @@ Los siguientes campos pueden modificarse mediante casos de uso del dominio:
 - Un `File` en `PENDING`, `DELETED` no puede actualizar su metadata.
 - El `ChangeFileResourceUseCase` valida que no exista otro `File` activo con el mismo
   `(tenantId, resourceType, resourceId, purpose)` antes de aplicar el cambio.
-- La actualización de metadata no modifica el `size` del `File` ni la `FileQuota` del `Tenant`.
+- La actualización de metadata no modifica el `size` del `File` ni el uso de almacenamiento del `Tenant`.
 - La actualización de metadata no modifica `extension`, `mimeType`, `versions` ni `checksum`.
 - La actualización de metadata setea `updatedAt` con la fecha actual.
 
@@ -354,7 +338,7 @@ Los siguientes campos no pueden modificarse mediante ningún caso de uso del dom
 
 - Toda operación sobre un archivo debe respetar el aislamiento multi-tenant.
 
-- Toda operación sobre un archivo que consuma o libere almacenamiento debe actualizar la `FileQuota` del `Tenant`.
+- Toda operación sobre un archivo que consuma o libere almacenamiento afecta el uso de almacenamiento del `Tenant` (calculado por agregación).
 
 # 5. Modelo físico (Base de datos)
 

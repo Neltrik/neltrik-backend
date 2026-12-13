@@ -1,19 +1,16 @@
 import { Injectable } from "@nestjs/common";
 
+import { TenantSubscriptionApi } from "@/core/billing/api";
+import { StorageLimitExceededError } from "@/shared/errors";
 import { IdGenerator } from "@/shared/id-generator";
 import { OutboxRepository } from "@/shared/outbox";
 import { TransactionManager } from "@/shared/transaction";
 
 import { File } from "../../../../domain/entities";
-import { FileAlreadyExistsError, FileQuotaExceededError } from "../../../../domain/errors";
+import { FileAlreadyExistsError } from "../../../../domain/errors";
 import { ChecksumGenerator, FileRepository, FileStoragePort } from "../../../../domain/interfaces";
 import { FileVersion } from "../../../../domain/value-objects";
 import { CompensatingOperationService } from "../../../compensation";
-import {
-    CreateOrGetQuotaInternalUseCase,
-    IncrementQuotaInternalUseCase,
-    VerifyQuotaLimitInternalUseCase,
-} from "../../../use-cases-internal";
 import { FileValidationService } from "../../../validation";
 import { UploadFileInput } from "./input";
 import { UploadFileOutput } from "./output";
@@ -27,6 +24,7 @@ interface PreparedUpload {
 @Injectable()
 export class UploadFileUseCase {
     constructor(
+        private readonly tenantSubscriptionApi: TenantSubscriptionApi,
         private readonly idGenerator: IdGenerator,
         private readonly outboxRepository: OutboxRepository,
         private readonly transactionManager: TransactionManager,
@@ -34,9 +32,6 @@ export class UploadFileUseCase {
         private readonly fileRepository: FileRepository,
         private readonly storagePort: FileStoragePort,
         private readonly compensatingOperation: CompensatingOperationService,
-        private readonly createOrGetQuotaInternalUseCase: CreateOrGetQuotaInternalUseCase,
-        private readonly incrementQuotaInternalUseCase: IncrementQuotaInternalUseCase,
-        private readonly verifyQuotaLimitInternalUseCase: VerifyQuotaLimitInternalUseCase,
         private readonly fileValidationService: FileValidationService,
     ) {}
 
@@ -64,13 +59,17 @@ export class UploadFileUseCase {
         if (existing) {
             throw new FileAlreadyExistsError();
         }
-        await this.createOrGetQuotaInternalUseCase.execute(input.tenantId);
-        const canAccommodate = await this.verifyQuotaLimitInternalUseCase.execute({
-            tenantId: input.tenantId,
-            size: input.size,
-        });
-        if (!canAccommodate) {
-            throw new FileQuotaExceededError();
+        await this.ensureStorageLimitNotExceeded(input.tenantId, input.size);
+    }
+
+    private async ensureStorageLimitNotExceeded(tenantId: string, newSize: number): Promise<void> {
+        const plan = await this.tenantSubscriptionApi.get(tenantId);
+        if (plan.storageBytes === null) {
+            return;
+        }
+        const usedBytes = await this.fileRepository.sumSize();
+        if (usedBytes + newSize > plan.storageBytes) {
+            throw new StorageLimitExceededError();
         }
     }
 
@@ -117,7 +116,6 @@ export class UploadFileUseCase {
                 createdAt: now,
             });
             await this.fileRepository.create(file, context);
-            await this.incrementQuotaInternalUseCase.execute({ tenantId: input.tenantId, size: input.size }, context);
             await this.outboxRepository.create(
                 {
                     eventType: "FILE_SCAN",

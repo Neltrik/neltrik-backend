@@ -4,6 +4,7 @@ import {
     EmailLimitExceededError,
     ForbiddenError,
     OptimisticLockError,
+    StorageLimitExceededError,
     UnauthorizedError,
     UserLimitExceededError,
 } from "@/shared/errors";
@@ -17,6 +18,7 @@ export class GlobalDomainHttpStatusStrategy extends HttpStatusStrategy {
             exception instanceof EmailLimitExceededError ||
             exception instanceof ForbiddenError ||
             exception instanceof OptimisticLockError ||
+            exception instanceof StorageLimitExceededError ||
             exception instanceof UnauthorizedError ||
             exception instanceof UserLimitExceededError
         );
@@ -31,6 +33,9 @@ export class GlobalDomainHttpStatusStrategy extends HttpStatusStrategy {
         }
         if (exception instanceof OptimisticLockError) {
             return HttpStatus.CONFLICT;
+        }
+        if (exception instanceof StorageLimitExceededError) {
+            return HttpStatus.TOO_MANY_REQUESTS;
         }
         if (exception instanceof UnauthorizedError) {
             return HttpStatus.UNAUTHORIZED;

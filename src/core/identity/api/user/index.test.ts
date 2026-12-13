@@ -92,8 +92,7 @@ describe("UserApiImpl", () => {
                 createdAt,
                 updatedAt,
             });
-            const result = await userApi.getUserById("user-id");
-            expect(result).toEqual({
+            await expect(userApi.getUserById("user-id")).resolves.toEqual({
                 id: "user-id",
                 firstName: "John",
                 lastName: "Doe",
@@ -105,6 +104,7 @@ describe("UserApiImpl", () => {
                 createdAt,
                 updatedAt,
             });
+            expect(getUserByIdOhsUseCase.execute).toHaveBeenCalledWith("user-id");
         });
 
         it("should propagate retrieval errors", async () => {

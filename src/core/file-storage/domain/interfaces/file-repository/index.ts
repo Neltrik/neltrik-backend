@@ -18,4 +18,5 @@ export abstract class FileRepository {
     abstract findAllByTenant(tenantId: string): Promise<File[]>;
     abstract findDeletedBefore(tenantId: string, before: Date): Promise<File[]>;
     abstract findReadyForRescan(tenantId: string, before: Date): Promise<File[]>;
+    abstract sumSize(): Promise<number>;
 }

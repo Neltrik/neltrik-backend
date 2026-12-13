@@ -1,14 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
+import { TenantSubscriptionApi } from "@/core/billing/api";
+import { StorageLimitExceededError } from "@/shared/errors";
 import { OutboxRepository } from "@/shared/outbox";
 import { TransactionManager } from "@/shared/transaction";
 
 import { File } from "../../../../domain/entities";
-import { FileNotFoundError, FileQuotaExceededError, InvalidFileStatusError } from "../../../../domain/errors";
+import { FileNotFoundError, InvalidFileStatusError } from "../../../../domain/errors";
 import { ChecksumGenerator, FileRepository, FileStoragePort } from "../../../../domain/interfaces";
 import { FileVersion } from "../../../../domain/value-objects";
 import { CompensatingOperationService } from "../../../compensation";
-import { IncrementQuotaInternalUseCase, VerifyQuotaLimitInternalUseCase } from "../../../use-cases-internal";
 import { FileValidationService } from "../../../validation";
 import { ReplaceFileInput } from "./input";
 import { ReplaceFileOutput } from "./output";
@@ -22,14 +23,13 @@ interface PreparedReplace {
 @Injectable()
 export class ReplaceFileUseCase {
     constructor(
+        private readonly tenantSubscriptionApi: TenantSubscriptionApi,
         private readonly outboxRepository: OutboxRepository,
         private readonly transactionManager: TransactionManager,
         private readonly checksumGenerator: ChecksumGenerator,
         private readonly fileRepository: FileRepository,
         private readonly storagePort: FileStoragePort,
         private readonly compensatingOperation: CompensatingOperationService,
-        private readonly incrementQuotaInternalUseCase: IncrementQuotaInternalUseCase,
-        private readonly verifyQuotaLimitInternalUseCase: VerifyQuotaLimitInternalUseCase,
         private readonly fileValidationService: FileValidationService,
     ) {}
 
@@ -55,14 +55,19 @@ export class ReplaceFileUseCase {
             size: input.size,
             buffer: input.buffer,
         });
-        const canAccommodate = await this.verifyQuotaLimitInternalUseCase.execute({
-            tenantId: file.tenantId,
-            size: input.size,
-        });
-        if (!canAccommodate) {
-            throw new FileQuotaExceededError();
-        }
+        await this.ensureStorageLimitNotExceeded(file.tenantId, input.size);
         return file;
+    }
+
+    private async ensureStorageLimitNotExceeded(tenantId: string, newSize: number): Promise<void> {
+        const plan = await this.tenantSubscriptionApi.get(tenantId);
+        if (plan.storageBytes === null) {
+            return;
+        }
+        const usedBytes = await this.fileRepository.sumSize();
+        if (usedBytes + newSize > plan.storageBytes) {
+            throw new StorageLimitExceededError();
+        }
     }
 
     private async prepare(input: ReplaceFileInput, file: File): Promise<PreparedReplace> {
@@ -100,7 +105,6 @@ export class ReplaceFileUseCase {
             });
             file.addVersion(version);
             await this.fileRepository.update(file, context);
-            await this.incrementQuotaInternalUseCase.execute({ tenantId: file.tenantId, size: input.size }, context);
             await this.outboxRepository.create(
                 {
                     eventType: "FILE_SCAN",

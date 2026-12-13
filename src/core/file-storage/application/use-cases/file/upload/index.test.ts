@@ -1,22 +1,18 @@
+import { StorageLimitExceededError } from "@/shared/errors";
 import type { IdGenerator } from "@/shared/id-generator";
 import type { OutboxRepository } from "@/shared/outbox";
 
 import { File } from "../../../../domain/entities";
-import { FileAlreadyExistsError, FileQuotaExceededError } from "../../../../domain/errors";
+import { FileAlreadyExistsError } from "../../../../domain/errors";
 import { FileVersion } from "../../../../domain/value-objects";
 import {
     ChecksumGeneratorSpy,
-    FileQuotaRepositorySpy,
     FileRepositorySpy,
     FileStoragePortSpy,
+    TenantSubscriptionApiSpy,
     TransactionManagerSpy,
 } from "../../../../test-doubles";
 import { CompensatingOperationService } from "../../../compensation";
-import {
-    CreateOrGetQuotaInternalUseCase,
-    IncrementQuotaInternalUseCase,
-    VerifyQuotaLimitInternalUseCase,
-} from "../../../use-cases-internal";
 import { FileValidationService } from "../../../validation";
 import { UploadFileUseCase } from "./index";
 import type { UploadFileInput } from "./input";
@@ -66,6 +62,7 @@ const makeFile = (): File => {
 describe("UploadFileUseCase", () => {
     const makeSut = () => {
         const fileRepository = new FileRepositorySpy();
+        fileRepository.sumSize.mockResolvedValue(0);
         const storagePort = new FileStoragePortSpy();
         const outboxRepository: jest.Mocked<OutboxRepository> = {
             create: jest.fn().mockResolvedValue(undefined),
@@ -73,6 +70,10 @@ describe("UploadFileUseCase", () => {
             markProcessed: jest.fn().mockResolvedValue(undefined),
             markFailed: jest.fn().mockResolvedValue(undefined),
         };
+        const tenantSubscriptionApi = new TenantSubscriptionApiSpy();
+        tenantSubscriptionApi.get.mockResolvedValue({
+            storageBytes: 10_000,
+        } as Awaited<ReturnType<TenantSubscriptionApiSpy["get"]>>);
         const checksumGenerator = new ChecksumGeneratorSpy();
         checksumGenerator.generate.mockResolvedValue("checksum-123");
         const fileValidationService = new FileValidationService({
@@ -81,14 +82,9 @@ describe("UploadFileUseCase", () => {
         jest.spyOn(fileValidationService, "validate").mockResolvedValue(undefined);
         const generateMock = jest.fn().mockReturnValue("file-id");
         const idGenerator = { generate: generateMock } satisfies IdGenerator;
-        const quotaRepository = new FileQuotaRepositorySpy();
-        const verifyQuota = new VerifyQuotaLimitInternalUseCase(quotaRepository);
-        const verifyQuotaSpy = jest.spyOn(verifyQuota, "execute").mockResolvedValue(true);
-        const createQuota = new CreateOrGetQuotaInternalUseCase(idGenerator, quotaRepository);
-        const incrementQuota = new IncrementQuotaInternalUseCase(quotaRepository);
-        const incrementQuotaSpy = jest.spyOn(incrementQuota, "execute").mockResolvedValue(undefined as never);
         const transactionManager = new TransactionManagerSpy();
         const useCase = new UploadFileUseCase(
+            tenantSubscriptionApi,
             idGenerator,
             outboxRepository,
             transactionManager,
@@ -96,9 +92,6 @@ describe("UploadFileUseCase", () => {
             fileRepository,
             storagePort,
             new CompensatingOperationService(),
-            createQuota,
-            incrementQuota,
-            verifyQuota,
             fileValidationService,
         );
         return {
@@ -106,9 +99,9 @@ describe("UploadFileUseCase", () => {
             fileRepository,
             storagePort,
             outboxRepository,
+            tenantSubscriptionApi,
             fileValidationService,
-            verifyQuotaSpy,
-            incrementQuotaSpy,
+            checksumGenerator,
             generateMock,
             transactionManager,
         };
@@ -117,7 +110,7 @@ describe("UploadFileUseCase", () => {
     it("should upload a file successfully", async () => {
         const { useCase, fileRepository, storagePort, generateMock, transactionManager } = makeSut();
         const result = await useCase.execute(makeInput());
-        expect(generateMock).toHaveBeenCalledTimes(2);
+        expect(generateMock).toHaveBeenCalledTimes(1);
         expect(storagePort.upload).toHaveBeenCalledWith(
             "tenants/tenant-id/files/file-id/v1/document.pdf",
             Buffer.from("file-content"),
@@ -141,14 +134,39 @@ describe("UploadFileUseCase", () => {
         expect(storagePort.upload).not.toHaveBeenCalled();
     });
 
-    it("should throw FileQuotaExceededError when quota cannot accommodate the file", async () => {
-        const { useCase, verifyQuotaSpy, storagePort } = makeSut();
-        verifyQuotaSpy.mockResolvedValue(false);
-        await expect(useCase.execute(makeInput())).rejects.toThrow(FileQuotaExceededError);
+    it("should throw StorageLimitExceededError when storage limit is exceeded", async () => {
+        const { useCase, fileRepository, storagePort, tenantSubscriptionApi } = makeSut();
+        fileRepository.sumSize.mockResolvedValue(9500);
+        await expect(useCase.execute(makeInput())).rejects.toThrow(StorageLimitExceededError);
+        expect(tenantSubscriptionApi.get).toHaveBeenCalledWith("tenant-id");
         expect(storagePort.upload).not.toHaveBeenCalled();
     });
 
-    it("should create the file with the generated id", async () => {
+    it("should allow upload when storage limit is not exceeded", async () => {
+        const { useCase, fileRepository, storagePort } = makeSut();
+        fileRepository.sumSize.mockResolvedValue(5000);
+        await useCase.execute(makeInput());
+        expect(storagePort.upload).toHaveBeenCalledTimes(1);
+    });
+
+    it("should skip storage validation when storage is unlimited", async () => {
+        const { useCase, fileRepository, storagePort, tenantSubscriptionApi } = makeSut();
+        tenantSubscriptionApi.get.mockResolvedValue({
+            storageBytes: null,
+        } as Awaited<ReturnType<TenantSubscriptionApiSpy["get"]>>);
+        await useCase.execute(makeInput());
+        expect(fileRepository.sumSize).not.toHaveBeenCalled();
+        expect(storagePort.upload).toHaveBeenCalledTimes(1);
+    });
+
+    it("should propagate subscription API errors", async () => {
+        const { useCase, tenantSubscriptionApi, storagePort } = makeSut();
+        tenantSubscriptionApi.get.mockRejectedValue(new Error("Subscription unavailable"));
+        await expect(useCase.execute(makeInput())).rejects.toThrow("Subscription unavailable");
+        expect(storagePort.upload).not.toHaveBeenCalled();
+    });
+
+    it("should create the file with the generated ID", async () => {
         const { useCase, fileRepository, generateMock } = makeSut();
         generateMock.mockReturnValue("generated-file-id");
         await useCase.execute(makeInput());
@@ -177,13 +195,6 @@ describe("UploadFileUseCase", () => {
         });
     });
 
-    it("should increment the quota inside the transaction", async () => {
-        const { useCase, incrementQuotaSpy, transactionManager } = makeSut();
-        await useCase.execute(makeInput());
-        expect(transactionManager.executeCalls).toBe(1);
-        expect(incrementQuotaSpy).toHaveBeenCalledWith({ tenantId: "tenant-id", size: 1024 }, expect.anything());
-    });
-
     it("should propagate validation errors", async () => {
         const { useCase, fileValidationService, storagePort } = makeSut();
         jest.spyOn(fileValidationService, "validate").mockRejectedValue(new Error("Invalid file"));
@@ -191,20 +202,38 @@ describe("UploadFileUseCase", () => {
         expect(storagePort.upload).not.toHaveBeenCalled();
     });
 
+    it("should generate checksum using input buffer", async () => {
+        const { useCase, checksumGenerator } = makeSut();
+        const input = makeInput();
+        await useCase.execute(input);
+        expect(checksumGenerator.generate).toHaveBeenCalledWith(input.buffer);
+        expect(checksumGenerator.generate).toHaveBeenCalledTimes(1);
+    });
+
     it("should create a FILE_SCAN outbox event", async () => {
         const { useCase, outboxRepository } = makeSut();
         await useCase.execute(makeInput());
         expect(outboxRepository.create).toHaveBeenCalledWith(
-            { eventType: "FILE_SCAN", payload: { tenantId: "tenant-id", fileId: "file-id", version: 1 } },
+            {
+                eventType: "FILE_SCAN",
+                payload: { tenantId: "tenant-id", fileId: "file-id", version: 1 },
+            },
             expect.anything(),
         );
     });
 
-    it("should propagate outbox errors and compensate the uploaded file", async () => {
+    it("should compensate uploaded file when outbox creation fails", async () => {
         const { useCase, outboxRepository, storagePort } = makeSut();
         outboxRepository.create.mockRejectedValue(new Error("Outbox unavailable"));
         await expect(useCase.execute(makeInput())).rejects.toThrow("Outbox unavailable");
         expect(storagePort.upload).toHaveBeenCalledTimes(1);
         expect(storagePort.delete).toHaveBeenCalledWith("tenants/tenant-id/files/file-id/v1/document.pdf");
+    });
+
+    it("should propagate checksum generation errors", async () => {
+        const { useCase, checksumGenerator, storagePort } = makeSut();
+        checksumGenerator.generate.mockRejectedValue(new Error("Checksum failed"));
+        await expect(useCase.execute(makeInput())).rejects.toThrow("Checksum failed");
+        expect(storagePort.upload).not.toHaveBeenCalled();
     });
 });

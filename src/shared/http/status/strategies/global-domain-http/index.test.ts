@@ -4,6 +4,7 @@ import {
     EmailLimitExceededError,
     ForbiddenError,
     OptimisticLockError,
+    StorageLimitExceededError,
     UnauthorizedError,
     UserLimitExceededError,
 } from "@/shared/errors";
@@ -22,6 +23,7 @@ describe("GlobalDomainHttpStatusStrategy", () => {
             ["email limit", EmailLimitExceededError],
             ["forbidden", ForbiddenError],
             ["optimistic lock", OptimisticLockError],
+            ["storage limit", StorageLimitExceededError],
             ["unauthorized", UnauthorizedError],
             ["user limit", UserLimitExceededError],
         ])("should support %s errors", (_name, ErrorClass) => {
@@ -43,6 +45,7 @@ describe("GlobalDomainHttpStatusStrategy", () => {
             [new EmailLimitExceededError(), HttpStatus.TOO_MANY_REQUESTS],
             [new ForbiddenError(), HttpStatus.FORBIDDEN],
             [new OptimisticLockError(), HttpStatus.CONFLICT],
+            [new StorageLimitExceededError(), HttpStatus.TOO_MANY_REQUESTS],
             [new UnauthorizedError(), HttpStatus.UNAUTHORIZED],
             [new UserLimitExceededError(), HttpStatus.TOO_MANY_REQUESTS],
         ])("should resolve the correct HTTP status", (exception, expectedStatus) => {

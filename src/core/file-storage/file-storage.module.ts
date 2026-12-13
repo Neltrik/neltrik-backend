@@ -16,29 +16,20 @@ import {
     ScanFileJobsUseCase,
 } from "./application/jobs";
 import {
-    AdjustQuotaLimitUseCase,
     ChangeFileResourceUseCase,
     DeleteFileUseCase,
     GetDownloadUrlUseCase,
-    GetFileQuotaUseCase,
     GetFileUseCase,
     ListFilesUseCase,
     RenameFileUseCase,
     ReplaceFileUseCase,
     UploadFileUseCase,
 } from "./application/use-cases";
-import {
-    CreateOrGetQuotaInternalUseCase,
-    DecrementQuotaInternalUseCase,
-    IncrementQuotaInternalUseCase,
-    VerifyQuotaLimitInternalUseCase,
-} from "./application/use-cases-internal";
 import { FileValidationService } from "./application/validation";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import {
     AntivirusPort,
     ChecksumGenerator,
-    FileQuotaRepository,
     FileRepository,
     FileStoragePort,
     MagicBytesDetector,
@@ -67,20 +58,18 @@ import {
     NodeChecksumGenerator,
     StubAntivirusAdapter,
 } from "./infrastructure/providers";
-import { PrismaFileQuotaRepository, PrismaFileRepository } from "./infrastructure/repositories";
-import { FileController, FileStorageQuotaController } from "./presentation/controllers";
+import { PrismaFileRepository } from "./infrastructure/repositories";
+import { FileController } from "./presentation/controllers";
 
 @Module({
-    controllers: [FileController, FileStorageQuotaController],
+    controllers: [FileController],
     providers: [
         FileScanOutboxHandler,
         ScanFileJobsUseCase,
         ReconcileStorageJobsUseCase,
         PurgeDeletedFilesJobsUseCase,
         RescanFilesJobsUseCase,
-        AdjustQuotaLimitUseCase,
         ChangeFileResourceUseCase,
-        GetFileQuotaUseCase,
         GetFileUseCase,
         ListFilesUseCase,
         RenameFileUseCase,
@@ -88,10 +77,6 @@ import { FileController, FileStorageQuotaController } from "./presentation/contr
         UploadFileUseCase,
         ReplaceFileUseCase,
         GetDownloadUrlUseCase,
-        CreateOrGetQuotaInternalUseCase,
-        DecrementQuotaInternalUseCase,
-        IncrementQuotaInternalUseCase,
-        VerifyQuotaLimitInternalUseCase,
         FileValidationService,
         CompensatingOperationService,
         LocalFileStorageAdapter,
@@ -109,10 +94,6 @@ import { FileController, FileStorageQuotaController } from "./presentation/contr
         {
             provide: FileRepository,
             useClass: PrismaFileRepository,
-        },
-        {
-            provide: FileQuotaRepository,
-            useClass: PrismaFileQuotaRepository,
         },
         {
             provide: FileStoragePort,
@@ -148,7 +129,6 @@ export class FileStorageModule implements OnModuleInit {
 
     public async onModuleInit(): Promise<void> {
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.FILE_NOT_FOUND, HttpStatus.NOT_FOUND);
-        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.FILE_QUOTA_NOT_FOUND, HttpStatus.NOT_FOUND);
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.FILE_VERSION_NOT_FOUND, HttpStatus.NOT_FOUND);
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.FILE_ALREADY_EXISTS, HttpStatus.CONFLICT);
 

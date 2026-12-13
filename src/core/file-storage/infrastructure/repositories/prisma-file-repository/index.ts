@@ -117,4 +117,12 @@ export class PrismaFileRepository extends FileRepository {
                 return !latestScan || latestScan.getScannedAt() < before;
             });
     }
+
+    public async sumSize(): Promise<number> {
+        const result = await this.prisma.tenantClient.file.aggregate({
+            where: { status: { notIn: ["DELETED"] } },
+            _sum: { size: true },
+        });
+        return Number(result._sum.size ?? 0);
+    }
 }

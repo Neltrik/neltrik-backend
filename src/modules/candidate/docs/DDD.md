@@ -13,7 +13,7 @@ El módulo Candidate es responsable de:
 - Gestionar el perfil básico del candidato (nombre, email, teléfono, referencia al CV).
 - Permitir la creación y acumulación de aplicaciones de un candidato sin registro previo (Quick Apply).
 - Gestionar el Flujo de Reclamación de Cuenta (Magic Link) para candidatos que deciden registrarse.
-- Vincular un candidato existente con un `User` del módulo Identity una vez que se completa el registro.
+- Solicitar al módulo Authentication la creación de una AuthenticationAccount asociada al id del candidato cuando completa el registro.
 - Exponer un contrato (API) para que otros módulos (como ATS) consulten o creen candidatos durante el proceso de postulación.
 - Exponer un contrato para que el candidato registrado pueda consultar su historial de aplicaciones y gestionar sus datos.
 - Garantizar que el email de un candidato sea único a nivel global en toda la plataforma.
@@ -45,7 +45,7 @@ Todo `Candidate` tiene:
 - Un teléfono (opcional).
 - Una referencia a su CV almacenado (gestionado por `File Storage`).
 - La fecha de creación.
-- Un vínculo opcional con un `User` (solo si el candidato completó el proceso de registro).
+- La posibilidad de tener credenciales de acceso (gestión delegada al módulo Authentication).
 
 Los `Candidates` son globales: no pertenecen a ningún `Tenant` en particular. Un mismo `Candidate` puede postularse a vacantes de diferentes `Tenants` y `Companies` dentro de la plataforma.
 
@@ -198,31 +198,7 @@ Después del análisis del dominio se definieron las siguientes entidades para e
 
 # Paso 4 — Definir relaciones y reglas de negocio
 
-## Parte A — Relaciones
-
-```text
-Candidate (global, no pertenece a ningún Tenant)
-    │
-    ├── userId (opcional, referencia a User de Identity)
-    │       │
-    │       └── User (Identity)
-    │               │
-    │               └── AuthenticationAccount (Authentication)
-    │
-    ├── cvFileId (referencia a File Storage)
-    │
-    └── Applications (gestionadas por ATS, no por Candidate)
-            │
-            ├── Application 1 → Job de Tenant 1
-            ├── Application 2 → Job de Tenant 2
-            └── Application 3 → Job de Tenant 3
-```
-
-> **Nota:** Todo Candidate es global y no pertenece a ningún `Tenant`. Un Candidate puede vincularse opcionalmente a un User del módulo `Identity` (solo si completa el flujo de reclamación de cuenta). El CV del Candidate se almacena externamente en el módulo `File Storage` y se referencia mediante cvFileId. Las Applications del candidato son gestionadas por el módulo ATS, no por Candidate; el módulo Candidate solo expone la identidad del candidato, no su historial de postulaciones. El User y el AuthenticationAccount son administrados por los módulos `Identity` y `Authentication` respectivamente; Candidate solo mantiene la referencia (userId).
-
----
-
-# Parte B — Reglas de negocio
+# Reglas de negocio
 
 ## 1. Candidate
 
@@ -245,27 +221,17 @@ Candidate (global, no pertenece a ningún Tenant)
 - La validación de unicidad se realiza al momento de crear el `Candidate` (tanto por Quick Apply como por registro).
 - Si ya existe un `Candidate` con el email proporcionado, el sistema reutiliza el registro existente en lugar de crear uno nuevo.
 
-## 3. Estado de verificación
+## 3. Estado de Verificación (Derivado)
 
-- Todo `Candidate` tiene un estado de verificación: `UNVERIFIED` o `VERIFIED`.
-- Un `Candidate` recién creado (por Quick Apply o por registro) inicia en estado `UNVERIFIED`.
-- Un `Candidate` en estado `UNVERIFIED` puede aplicar a vacantes, pero no puede acceder al Candidate Portal.
-- Un `Candidate` pasa a estado `VERIFIED` únicamente cuando:
-    - El dueño del email valida la propiedad del correo mediante un `Token de Reclamación`.
-    - Se completa el flujo de creación de credenciales a través del módulo `Authentication`.
-- Una vez en estado `VERIFIED`, el `Candidate` no puede volver a estado `UNVERIFIED`.
-- El estado `VERIFIED` es un requisito para vincular el `Candidate` con un `User`.
+- El Candidate no almacena un estado de verificación en su propia tabla.
+- Un candidato se considera "no verificado" (Quick Apply) si no existe una AuthenticationAccount asociada a su id.
+- Un candidato se considera "verificado" y con acceso al Candidate Portal únicamente cuando existe una AuthenticationAccount asociada a su id con emailVerified = true.
 
-## 4. Vinculación con User
+## 4. Autenticación y Acceso (Agnóstico)
 
-- La vinculación entre `Candidate` y `User` es opcional y diferida en el tiempo.
-- Un `Candidate` puede existir sin estar vinculado a ningún `User` (Quick Apply).
-- Un `Candidate` solo puede vincularse a un `User` si está en estado `VERIFIED`.
-- Un `Candidate` solo puede vincularse a un único `User`.
-- Un `User` solo puede estar vinculado a un único `Candidate`.
-- La vinculación se realiza mediante el campo `userId` en el `Candidate`.
-- Una vez vinculado, el `Candidate` puede acceder al Candidate Portal.
-- La vinculación es irreversible: una vez asociado a un `User`, el `Candidate` no puede desvincularse (solo puede eliminarse completamente).
+- El Candidate no almacena referencias directas a la entidad User de Identity.
+- El acceso al Candidate Portal se habilita únicamente cuando el módulo Authentication crea una AuthenticationAccount donde el campo userId contiene el id del Candidate y emailVerified es true.
+- El módulo Candidate no gestiona contraseñas, sesiones ni tokens; esa responsabilidad es 100% del módulo Authentication.
 
 ## 5. Quick Apply (postulación sin registro)
 
@@ -334,19 +300,18 @@ Candidate (global, no pertenece a ningún Tenant)
 
 ## Diccionario del dominio
 
-| Español                | Inglés (Código)      | Tipo         | Descripción                                                                                                                              |
-| ---------------------- | -------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Candidato              | `Candidate`          | Entidad      | Persona que busca empleo y puede postularse a vacantes, independientemente de si está registrada o no en la plataforma.                  |
-| Portal del Candidato   | `Candidate Portal`   | Concepto     | Espacio personal y seguro disponible solo para candidatos verificados y vinculados a un `User`.                                          |
-| Postulación Rápida     | `Quick Apply`        | Concepto     | Mecanismo que permite a un candidato postularse a vacantes proporcionando solo datos básicos, sin necesidad de registro previo.          |
-| Reclamación de Cuenta  | `Claiming`           | Concepto     | Proceso mediante el cual un candidato no registrado valida su email y crea credenciales para vincularse a un `User`.                     |
-| Estado de Verificación | `VerificationStatus` | Enum         | Estados posibles del candidato respecto a la propiedad de su email: `UNVERIFIED` o `VERIFIED`.                                           |
-| Enlace Mágico          | `Magic Link`         | Concepto     | Enlace único y con tiempo de expiración enviado al email del candidato para validar su identidad y permitir la creación de credenciales. |
-| Token de Reclamación   | `ClaimingToken`      | Value Object | Identificador único, aleatorio y temporal contenido en el `Magic Link`, utilizado para validar la propiedad del correo.                  |
-| Nombre del Candidato   | `CandidateName`      | Value Object | Nombre completo del candidato (validado: no vacío, longitud máxima).                                                                     |
-| Correo del Candidato   | `CandidateEmail`     | Value Object | Correo electrónico de contacto del candidato (validado: formato de email, único globalmente en toda la plataforma).                      |
-| Teléfono del Candidato | `CandidatePhone`     | Value Object | Número de teléfono del candidato (opcional, validado por formato).                                                                       |
-| Referencia al CV       | `CvFileId`           | Atributo     | Identificador del archivo del CV almacenado externamente en el módulo `File Storage`.                                                    |
+| Español                | Inglés (Código)    | Tipo         | Descripción                                                                                                                              |
+| ---------------------- | ------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Candidato              | `Candidate`        | Entidad      | Persona que busca empleo y puede postularse a vacantes, independientemente de si está registrada o no en la plataforma.                  |
+| Portal del Candidato   | `Candidate Portal` | Concepto     | Espacio personal y seguro disponible solo para candidatos verificados y vinculados a un `User`.                                          |
+| Postulación Rápida     | `Quick Apply`      | Concepto     | Mecanismo que permite a un candidato postularse a vacantes proporcionando solo datos básicos, sin necesidad de registro previo.          |
+| Reclamación de Cuenta  | `Claiming`         | Concepto     | Proceso mediante el cual un candidato no registrado valida su email y crea credenciales para vincularse a un `User`.                     |
+| Enlace Mágico          | `Magic Link`       | Concepto     | Enlace único y con tiempo de expiración enviado al email del candidato para validar su identidad y permitir la creación de credenciales. |
+| Token de Reclamación   | `ClaimingToken`    | Value Object | Identificador único, aleatorio y temporal contenido en el `Magic Link`, utilizado para validar la propiedad del correo.                  |
+| Nombre del Candidato   | `CandidateName`    | Value Object | Nombre completo del candidato (validado: no vacío, longitud máxima).                                                                     |
+| Correo del Candidato   | `CandidateEmail`   | Value Object | Correo electrónico de contacto del candidato (validado: formato de email, único globalmente en toda la plataforma).                      |
+| Teléfono del Candidato | `CandidatePhone`   | Value Object | Número de teléfono del candidato (opcional, validado por formato).                                                                       |
+| Referencia al CV       | `CvFileId`         | Atributo     | Identificador del archivo del CV almacenado externamente en el módulo `File Storage`.                                                    |
 
 ## Términos prohibidos
 
@@ -370,7 +335,7 @@ Candidate (global, no pertenece a ningún Tenant)
 - Si aparece un nuevo concepto durante el desarrollo, primero deberá incorporarse al Lenguaje Ubicuo antes de implementarse.
 - El email del `Candidate` (`CandidateEmail`) es único a nivel global en toda la plataforma, no por `Tenant`.
 - El `Candidate` es una entidad global: no pertenece a ningún `Tenant` y no posee el atributo `tenantId`.
-- La vinculación entre `Candidate` y `User` es opcional y se representa mediante el atributo `userId` (que puede ser `null`).
+- La vinculación de autenticación es opcional y se representa cuando el módulo Authentication crea una AuthenticationAccount donde su campo userId contiene el id del Candidate.
 - Conceptos como `Job`, `Application`, `Pipeline` o `Stage` pertenecen al dominio ATS.
 - Conceptos como `User`, `AuthenticationAccount`, `Password` o `Session` pertenecen a los dominios Identity y Authentication.
 - Conceptos como `File`, `Storage` o `Upload` pertenecen al dominio File Storage.

@@ -16,15 +16,16 @@ El Candidate tampoco conoce el historial de aplicaciones a vacantes; esa respons
 
 ### Candidate
 
-| Campo       | Descripción                                                                             |
-| ----------- | --------------------------------------------------------------------------------------- |
-| `id`        | Identificador único del candidato (UUID).                                               |
-| `name`      | Nombre completo del candidato.                                                          |
-| `email`     | Correo electrónico de contacto del candidato (único globalmente en toda la plataforma). |
-| `phone`     | Número de teléfono del candidato (opcional).                                            |
-| `cvFileId`  | Identificador del archivo del CV almacenado en File Storage (opcional).                 |
-| `createdAt` | Fecha de creación del candidato.                                                        |
-| `updatedAt` | Fecha de la última actualización del candidato.                                         |
+| Campo        | Descripción                                                                             |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `id`         | Identificador único del candidato (UUID).                                               |
+| `name`       | Nombre completo del candidato.                                                          |
+| `email`      | Correo electrónico de contacto del candidato (único globalmente en toda la plataforma). |
+| `phone`      | Número de teléfono del candidato (opcional).                                            |
+| `cvFileId`   | Identificador del archivo del CV almacenado en File Storage (opcional).                 |
+| `createdAt`  | Fecha de creación del candidato.                                                        |
+| `updatedAt`  | Fecha de la última actualización del candidato.                                         |
+| `deleted_at` | Fecha en la que el candidato fue eliminado lógicamente, cuando aplique.                 |
 
 ## Consideraciones
 
@@ -38,7 +39,7 @@ El Candidate tampoco conoce el historial de aplicaciones a vacantes; esa respons
 - Un Candidate recién creado no tiene credenciales de autenticación; puede aplicar a vacantes, pero no puede acceder al Candidate Portal.
 - Un Candidate accede al Candidate Portal únicamente cuando el módulo Authentication le ha creado una AuthenticationAccount asociada (referenciada por userId = candidate.id) con emailVerified = true.
 - El estado de verificación del candidato se deriva de la existencia y estado de su AuthenticationAccount asociada en el módulo Authentication; el Candidate no almacena este estado.
-- El Candidate NO tiene userId ni se vincula con User de Identity; es una entidad completamente separada con su propio ciclo de vida de autenticación.
+- El Candidate NO tiene userId ni se vincula con OrganizationUser de Identity; es una entidad completamente separada con su propio ciclo de vida de autenticación.
 - El cvFileId apunta al File en File Storage, y el histórico de versiones del CV lo maneja File Storage internamente mediante FileVersion.
 - El Candidate es la raíz de su propio agregado.
 
@@ -57,8 +58,6 @@ Candidate
 
 ## Descripción
 
-## Descripción
-
 - Un Candidate puede tener cero o una AuthenticationAccount asociada (solo si completó el flujo de registro).
 - Una AuthenticationAccount referencia a un único Candidate mediante el campo userId (sin FK, solo referencia por ID).
 - Un Candidate puede tener cero o un File asociado como CV (referenciado por cvFileId).
@@ -74,7 +73,7 @@ Candidate
 
 ### 3.2 Value Objects
 
-#### email
+#### Email
 
 Representa el correo electrónico del candidato.
 
@@ -86,7 +85,7 @@ Representa el correo electrónico del candidato.
     - Debe contener `@`.
     - Debe tener un dominio válido.
 
-#### phone
+#### Phone
 
 Representa el número de teléfono del candidato.
 
@@ -97,8 +96,6 @@ Representa el número de teléfono del candidato.
     - Debe comenzar con `+`, seguido de dígitos numéricos.
     - Puede contener guiones o espacios para legibilidad.
     - Los guiones y espacios se normalizan al almacenar.
-
-## 4. Reglas de negocio
 
 # 4. Reglas de negocio
 
@@ -123,7 +120,6 @@ Representa el número de teléfono del candidato.
 - Los Candidates nunca se eliminan físicamente; pueden ser marcados como eliminados lógicamente por el propio dueño.
 - La eliminación es lógica: el Candidate se marca como eliminado, pero se conserva el registro.
 - Al eliminar el Candidate, también se debe desvincular la AuthenticationAccount asociada (la AuthenticationAccount puede continuar existiendo sin Candidate).
-- Las Applications previas del candidato eliminado se conservan para auditoría, pero se marcan como pertenecientes a un candidato eliminado.
 
 ## 4.3 Aislamiento
 
@@ -141,7 +137,6 @@ Los siguientes campos pueden modificarse mediante casos de uso del dominio:
 - name
 - phone
 - cvFileId
-- updatedAt
 
 ### Campos no actualizables
 
@@ -150,6 +145,7 @@ Los siguientes campos no pueden modificarse mediante ningún caso de uso del dom
 - id
 - email
 - createdAt
+- deletedAt
 
 ## 4.5 Restricciones generales
 
@@ -174,15 +170,16 @@ Nombre sugerido:
 
 ## 5.2 Columnas
 
-| Columna    | Tipo         | Null | Default           | Observación                                         |
-| ---------- | ------------ | ---- | ----------------- | --------------------------------------------------- |
-| id         | UUID         | ❌   | gen_random_uuid() | PK                                                  |
-| name       | VARCHAR(255) | ❌   | —                 | Nombre completo del candidato                       |
-| email      | VARCHAR(320) | ❌   | —                 | Correo electrónico único globalmente                |
-| phone      | VARCHAR(20)  | ✅   | NULL              | Número de teléfono con código de país (opcional)    |
-| cv_file_id | UUID         | ✅   | NULL              | Referencia al archivo CV en File Storage (opcional) |
-| created_at | TIMESTAMP    | ❌   | NOW()             | Fecha de creación                                   |
-| updated_at | TIMESTAMP    | ❌   | NOW()             | Fecha de última actualización                       |
+| Columna    | Tipo         | Null | Default           | Observación                                            |
+| ---------- | ------------ | ---- | ----------------- | ------------------------------------------------------ |
+| id         | UUID         | ❌   | gen_random_uuid() | PK                                                     |
+| name       | VARCHAR(255) | ❌   | —                 | Nombre completo del candidato                          |
+| email      | VARCHAR(320) | ❌   | —                 | Correo electrónico único globalmente                   |
+| phone      | VARCHAR(20)  | ✅   | NULL              | Número de teléfono con código de país (opcional)       |
+| cv_file_id | UUID         | ✅   | NULL              | Referencia al archivo CV en File Storage (opcional)    |
+| created_at | TIMESTAMP    | ❌   | NOW()             | Fecha de creación                                      |
+| updated_at | TIMESTAMP    | ❌   | NOW()             | Fecha de última actualización                          |
+| deleted_at | TIMESTAMP    | ✅   | NULL              | Fecha en la que el candidato fue eliminado lógicamente |
 
 ## 5.3 Restricciones
 
@@ -191,6 +188,7 @@ Nombre sugerido:
 - `email` es obligatorio, único globalmente en toda la plataforma (no por Tenant).
 - `phone` es opcional; si no es NULL, debe tener formato válido con código de país.
 - `cv_file_id` es opcional; si no es NULL, debe referenciar un File válido en File Storage.
+- `deleted_at` solo debe contener un valor (no nulo) cuando el Candidate se encuentre eliminado lógicamente.
 - Los Candidates son globales: no tienen `tenant_id` (no pertenecen a ningún Tenant).
 - Los Candidates nunca se eliminan físicamente; pueden quedar inactivos, pero se conservan por historial.
 - El estado de verificación del candidato no se almacena en esta tabla; se deriva de la existencia y estado de su `AuthenticationAccount` asociada en el módulo Authentication.
@@ -201,3 +199,4 @@ Nombre sugerido:
 - `UNIQUE (email)`
 - `INDEX (phone)`
 - `INDEX (cv_file_id)`
+- `INDEX (deleted_at)`

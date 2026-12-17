@@ -48,7 +48,7 @@ CREATE INDEX "tenant_subscriptions_status_idx" ON "tenant_subscriptions"("status
 ALTER TABLE "tenant_subscriptions" ADD CONSTRAINT "tenant_subscriptions_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "plans"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- Índice parcial único para garantizar un solo plan por defecto
-CREATE UNIQUE INDEX "plan_is_default_unique" ON "plans"("is_default") WHERE "is_default" = true;
+CREATE UNIQUE INDEX "plan_is_default_unique" ON "plans"("isDefault") WHERE "isDefault" = true;
 
 -- Índice parcial único para garantizar una sola suscripción activa por tenant
 CREATE UNIQUE INDEX "tenant_sub_tenant_active_unique" ON "tenant_subscriptions"("tenant_id") WHERE "status" = 'ACTIVE';

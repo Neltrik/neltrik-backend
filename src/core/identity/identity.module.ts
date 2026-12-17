@@ -6,36 +6,40 @@ import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
 import { UserApi } from "./api";
-import { UserApiImpl } from "./api/user/impl";
-import { ListUsersUseCase, ReactivateUserUseCase, SuspendUserUseCase } from "./application/use-cases";
+import { UserApiImpl } from "./api/organization-users/impl";
 import {
-    DeleteUserOhsUseCase,
-    GetUserByIdOhsUseCase,
-    ListUsersOhsUseCase,
-    RegisterUserOhsUseCase,
+    ListOrganizationUsersUseCase,
+    ReactivateOrganizationUserUseCase,
+    SuspendOrganizationUserUseCase,
+} from "./application/use-cases";
+import {
+    DeleteOrganizationUserOhsUseCase,
+    GetOrganizationUserByIdOhsUseCase,
+    ListOrganizationUserOhsUseCase,
+    RegisterOrganizationUserOhsUseCase,
 } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
-import { UserRepository } from "./domain/interfaces";
-import { PrismaUserRepository } from "./infrastructure/repositories";
-import { UserController } from "./presentation/controllers/user";
+import { OrganizationUserRepository } from "./domain/interfaces";
+import { PrismaOrganizationUserRepository } from "./infrastructure/repositories";
+import { OrganizationUserController } from "./presentation/controllers/organization-users";
 
 @Module({
-    controllers: [UserController],
+    controllers: [OrganizationUserController],
     providers: [
-        ListUsersUseCase,
-        ReactivateUserUseCase,
-        SuspendUserUseCase,
-        DeleteUserOhsUseCase,
-        GetUserByIdOhsUseCase,
-        ListUsersOhsUseCase,
-        RegisterUserOhsUseCase,
+        ListOrganizationUsersUseCase,
+        ReactivateOrganizationUserUseCase,
+        SuspendOrganizationUserUseCase,
+        DeleteOrganizationUserOhsUseCase,
+        GetOrganizationUserByIdOhsUseCase,
+        ListOrganizationUserOhsUseCase,
+        RegisterOrganizationUserOhsUseCase,
         {
             provide: UserApi,
             useClass: UserApiImpl,
         },
         {
-            provide: UserRepository,
-            useClass: PrismaUserRepository,
+            provide: OrganizationUserRepository,
+            useClass: PrismaOrganizationUserRepository,
         },
     ],
     imports: [AuditModule, forwardRef(() => AuthorizationModule), forwardRef(() => TenantModule)],

@@ -1,1 +1,1 @@
-export * from "./user-props";
+export * from "./organization-users-props";

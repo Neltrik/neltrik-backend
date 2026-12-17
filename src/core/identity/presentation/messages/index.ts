@@ -1,7 +1,7 @@
-export const USER_MESSAGES = {
-    RETRIEVED: "User retrieved successfully.",
-    UPDATED: "User updated successfully.",
-    LISTED: "User listed successfully.",
-    SUSPENDED: "User suspended successfully.",
-    REACTIVATED: "User reactivated successfully.",
+export const ORGANIZATION_USER_MESSAGES = {
+    RETRIEVED: "Organization user retrieved successfully.",
+    UPDATED: "Organization user updated successfully.",
+    LISTED: "Organization users listed successfully.",
+    SUSPENDED: "Organization user suspended successfully.",
+    REACTIVATED: "Organization user reactivated successfully.",
 } as const;

@@ -74,24 +74,23 @@ export class PrismaAuthenticationSessionRepository extends AuthenticationSession
     public async findByIdWithOwnerState(id: string): Promise<SessionWithOwnerState | null> {
         const session = await this.prisma.tenantClient.authenticationSession.findUnique({
             where: { id },
-            include: {
-                owner: {
-                    select: {
-                        status: true,
-                        tenant: { select: { status: true } },
-                    },
-                },
-                authenticationAccount: { select: { emailVerified: true } },
-            },
+            include: { authenticationAccount: { select: { emailVerified: true } } },
         });
         if (!session) {
             return null;
         }
+        const owner = await this.prisma.tenantClient.organizationUser.findUnique({
+            where: { id: session.ownerId },
+            select: { status: true, tenant: { select: { status: true } } },
+        });
+        if (!owner) {
+            return null;
+        }
         return {
             session: AuthenticationSessionMapper.toDomain(session),
-            userStatus: session.owner.status,
+            userStatus: owner.status,
             emailVerified: session.authenticationAccount.emailVerified,
-            tenantStatus: session.owner.tenant.status,
+            tenantStatus: owner.tenant.status,
         };
     }
 }

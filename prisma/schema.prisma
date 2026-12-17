@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -76,7 +73,7 @@ model Tenant {
   updatedAt   DateTime     @updatedAt @map("updated_at")
   suspendedAt DateTime?    @map("suspended_at")
 
-  users              User[]
+  organizationUsers  OrganizationUser[]
   roleConfigurations TenantRoleConfiguration[]
   roleTenants        RoleTenant[]
   invitations        Invitation[]
@@ -153,20 +150,20 @@ enum MembershipStatus {
 }
 
 model Membership {
-  id        String           @id @default(uuid()) @db.Uuid
-  tenantId  String           @map("tenant_id") @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
-  companyId String           @map("company_id") @db.Uuid
-  roleId    String           @map("role_id") @db.Uuid
-  status    MembershipStatus @default(PENDING)
-  expiresAt DateTime?        @map("expires_at")
-  createdAt DateTime         @default(now()) @map("created_at")
-  updatedAt DateTime         @updatedAt @map("updated_at")
+  id               String           @id @default(uuid()) @db.Uuid
+  tenantId         String           @map("tenant_id") @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  companyId        String           @map("company_id") @db.Uuid
+  roleId           String           @map("role_id") @db.Uuid
+  status           MembershipStatus @default(PENDING)
+  expiresAt        DateTime?        @map("expires_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
 
-  tenant  Tenant  @relation(fields: [tenantId], references: [id])
-  user    User    @relation(fields: [userId], references: [id])
-  company Company @relation(fields: [companyId], references: [id])
-  role    Role    @relation(fields: [roleId], references: [id])
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  organizationUser OrganizationUser @relation(fields: [userId], references: [id])
+  company          Company          @relation(fields: [companyId], references: [id])
+  role             Role             @relation(fields: [roleId], references: [id])
 
   @@index([tenantId])
   @@index([userId])
@@ -178,32 +175,30 @@ model Membership {
   @@map("memberships")
 }
 
-enum UserStatus {
+enum OrganizationUserStatus {
   ACTIVE
   SUSPENDED
 }
 
-model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  firstName       String     @map("first_name") @db.VarChar(100)
-  lastName        String     @map("last_name") @db.VarChar(100)
-  email           String     @unique @db.VarChar(255)
-  tenantId        String     @map("tenant_id") @db.Uuid
-  isPlatformAdmin Boolean    @default(false) @map("is_platform_admin")
-  status          UserStatus @default(ACTIVE)
-  version         Int        @default(0)
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
-  suspendedAt     DateTime?  @map("suspended_at")
+model OrganizationUser {
+  id              String                 @id @default(uuid()) @db.Uuid
+  firstName       String                 @map("first_name") @db.VarChar(100)
+  lastName        String                 @map("last_name") @db.VarChar(100)
+  email           String                 @unique @db.VarChar(255)
+  tenantId        String                 @map("tenant_id") @db.Uuid
+  isPlatformAdmin Boolean                @default(false) @map("is_platform_admin")
+  status          OrganizationUserStatus @default(ACTIVE)
+  version         Int                    @default(0)
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
+  suspendedAt     DateTime?              @map("suspended_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-
-  ownedSessions AuthenticationSession[]
-  memberships   Membership[]
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  memberships Membership[]
 
   @@index([tenantId])
   @@index([status])
-  @@map("users")
+  @@map("organization_users")
 }
 
 enum RoleScope {
@@ -333,7 +328,6 @@ model AuthenticationSession {
   updatedAt               DateTime  @updatedAt @map("updated_at")
 
   authenticationAccount AuthenticationAccount @relation(fields: [authenticationAccountId], references: [id])
-  owner                 User                  @relation(fields: [ownerId], references: [id])
 
   @@index([authenticationAccountId])
   @@index([expiresAt])

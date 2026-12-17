@@ -1,11 +1,11 @@
 import {
-    DeleteUserOhsUseCase,
-    GetUserByIdOhsUseCase,
-    ListUsersOhsUseCase,
-    RegisterUserOhsUseCase,
+    DeleteOrganizationUserOhsUseCase,
+    GetOrganizationUserByIdOhsUseCase,
+    ListOrganizationUserOhsUseCase,
+    RegisterOrganizationUserOhsUseCase,
 } from "../../application/use-cases-ohs";
 
-export class RegisterUserOhsUseCaseSpy extends RegisterUserOhsUseCase {
+export class RegisterOrganizationUserOhsUseCaseSpy extends RegisterOrganizationUserOhsUseCase {
     public override execute = jest.fn();
 
     constructor() {
@@ -13,7 +13,7 @@ export class RegisterUserOhsUseCaseSpy extends RegisterUserOhsUseCase {
     }
 }
 
-export class GetUserByIdOhsUseCaseSpy extends GetUserByIdOhsUseCase {
+export class GetOrganizationUserByIdOhsUseCaseSpy extends GetOrganizationUserByIdOhsUseCase {
     public override execute = jest.fn();
 
     constructor() {
@@ -21,7 +21,7 @@ export class GetUserByIdOhsUseCaseSpy extends GetUserByIdOhsUseCase {
     }
 }
 
-export class DeleteUserOhsUseCaseSpy extends DeleteUserOhsUseCase {
+export class DeleteOrganizationUserOhsUseCaseSpy extends DeleteOrganizationUserOhsUseCase {
     public override execute = jest.fn();
 
     constructor() {
@@ -29,7 +29,7 @@ export class DeleteUserOhsUseCaseSpy extends DeleteUserOhsUseCase {
     }
 }
 
-export class ListUsersOhsUseCaseSpy extends ListUsersOhsUseCase {
+export class ListOrganizationUserOhsUseCaseSpy extends ListOrganizationUserOhsUseCase {
     public override execute = jest.fn();
 
     constructor() {

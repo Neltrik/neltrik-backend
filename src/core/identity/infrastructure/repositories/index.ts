@@ -1,1 +1,1 @@
-export * from "./prisma-user-repository";
+export * from "./prisma-organization-users-repository";

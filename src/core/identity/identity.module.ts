@@ -19,8 +19,8 @@ import {
     RegisterOrganizationUserOhsUseCase,
 } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
-import { OrganizationUserRepository } from "./domain/interfaces";
-import { PrismaOrganizationUserRepository } from "./infrastructure/repositories";
+import { CandidateRepository, OrganizationUserRepository } from "./domain/interfaces";
+import { PrismaCandidateRepository, PrismaOrganizationUserRepository } from "./infrastructure/repositories";
 import { OrganizationUserController } from "./presentation/controllers/organization-users";
 
 @Module({
@@ -36,6 +36,10 @@ import { OrganizationUserController } from "./presentation/controllers/organizat
         {
             provide: UserApi,
             useClass: UserApiImpl,
+        },
+        {
+            provide: CandidateRepository,
+            useClass: PrismaCandidateRepository,
         },
         {
             provide: OrganizationUserRepository,

@@ -9,6 +9,7 @@ export const ERROR_MESSAGES = {
     CANNOT_SUSPEND_SELF: "You cannot suspend yourself.",
     INVALID_PHONE: "The phone is invalid.",
     CANDIDATE_ALREADY_DELETED: "Candidate already deleted.",
+    INVALID_NAME: "The name is invalid.",
 } as const;
 
 export const DOMAIN_ERROR_CODES = {
@@ -22,4 +23,5 @@ export const DOMAIN_ERROR_CODES = {
     CANNOT_SUSPEND_SELF: "CANNOT_SUSPEND_SELF",
     INVALID_PHONE: "INVALID_PHONE",
     CANDIDATE_ALREADY_DELETED: "CANDIDATE_ALREADY_DELETED",
+    INVALID_NAME: "INVALID_NAME",
 } as const;

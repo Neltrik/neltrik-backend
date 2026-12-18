@@ -89,13 +89,17 @@ Representa el correo electrónico del candidato.
 
 Representa el número de teléfono del candidato.
 
-- **Formato:** código de país seguido del número (ejemplo: `+573001234567`).
-- **Longitud:** entre 7 y 20 caracteres (incluyendo el código de país).
+- **Formato:** código de país soportado seguido del número nacional (ejemplo: `+573001234567`).
+- **Longitud:** variable según el país (determinada por el catálogo de códigos de país soportados).
 - **Unicidad:** no aplica.
 - **Restricciones:**
-    - Debe comenzar con `+`, seguido de dígitos numéricos.
+    - Debe comenzar con un código de país soportado (catálogo extensible).
+    - La longitud del número nacional debe cumplir con las reglas del país específico.
     - Puede contener guiones o espacios para legibilidad.
     - Los guiones y espacios se normalizan al almacenar.
+    - Solo se aceptan números de países explícitamente soportados en el catálogo.
+
+**Nota sobre el catálogo:** El catálogo de códigos de país es extensible y se mantiene en el Value Object Phone. Inicialmente soporta Colombia (+57), pero puede extenderse para incluir otros países según las necesidades del negocio.
 
 # 4. Reglas de negocio
 

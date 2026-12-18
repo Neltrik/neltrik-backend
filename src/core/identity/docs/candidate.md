@@ -78,7 +78,7 @@ Candidate
 Representa el correo electrónico del candidato.
 
 - **Formato:** formato de email válido (RFC 5322).
-- **Longitud:** entre 5 y 320 caracteres.
+- **Longitud:** entre 5 y 255 caracteres.
 - **Unicidad:** único globalmente en toda la plataforma (no por Tenant).
 - **Restricciones:**
     - No puede estar vacío.
@@ -174,7 +174,7 @@ Nombre sugerido:
 | ---------- | ------------ | ---- | ----------------- | ------------------------------------------------------ |
 | id         | UUID         | ❌   | gen_random_uuid() | PK                                                     |
 | name       | VARCHAR(255) | ❌   | —                 | Nombre completo del candidato                          |
-| email      | VARCHAR(320) | ❌   | —                 | Correo electrónico único globalmente                   |
+| email      | VARCHAR(255) | ❌   | —                 | Correo electrónico único globalmente                   |
 | phone      | VARCHAR(20)  | ✅   | NULL              | Número de teléfono con código de país (opcional)       |
 | cv_file_id | UUID         | ✅   | NULL              | Referencia al archivo CV en File Storage (opcional)    |
 | created_at | TIMESTAMP    | ❌   | NOW()             | Fecha de creación                                      |

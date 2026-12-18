@@ -7,6 +7,8 @@ export const ERROR_MESSAGES = {
     USER_ALREADY_SUSPENDED: "The user is already suspended.",
     USER_ALREADY_ACTIVE: "The user is already active.",
     CANNOT_SUSPEND_SELF: "You cannot suspend yourself.",
+    INVALID_PHONE: "The phone is invalid.",
+    CANDIDATE_ALREADY_DELETED: "Candidate already deleted.",
 } as const;
 
 export const DOMAIN_ERROR_CODES = {
@@ -18,4 +20,6 @@ export const DOMAIN_ERROR_CODES = {
     USER_ALREADY_SUSPENDED: "USER_ALREADY_SUSPENDED",
     USER_ALREADY_ACTIVE: "USER_ALREADY_ACTIVE",
     CANNOT_SUSPEND_SELF: "CANNOT_SUSPEND_SELF",
+    INVALID_PHONE: "INVALID_PHONE",
+    CANDIDATE_ALREADY_DELETED: "CANDIDATE_ALREADY_DELETED",
 } as const;

@@ -8,11 +8,14 @@ import { DomainStatusRegistry } from "@/shared/http";
 import { UserApi } from "./api";
 import { UserApiImpl } from "./api/organization-users/impl";
 import {
+    GetCandidateUseCase,
     ListOrganizationUsersUseCase,
     ReactivateOrganizationUserUseCase,
     SuspendOrganizationUserUseCase,
+    UpdateCandidateUseCase,
 } from "./application/use-cases";
 import {
+    CreateCandidateOhsUseCase,
     DeleteOrganizationUserOhsUseCase,
     GetOrganizationUserByIdOhsUseCase,
     ListOrganizationUserOhsUseCase,
@@ -26,9 +29,12 @@ import { OrganizationUserController } from "./presentation/controllers/organizat
 @Module({
     controllers: [OrganizationUserController],
     providers: [
+        GetCandidateUseCase,
         ListOrganizationUsersUseCase,
         ReactivateOrganizationUserUseCase,
         SuspendOrganizationUserUseCase,
+        UpdateCandidateUseCase,
+        CreateCandidateOhsUseCase,
         DeleteOrganizationUserOhsUseCase,
         GetOrganizationUserByIdOhsUseCase,
         ListOrganizationUserOhsUseCase,

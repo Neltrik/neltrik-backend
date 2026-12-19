@@ -11,8 +11,8 @@ export class Candidate {
         this.props = props;
     }
 
-    public static create(props: Omit<CandidateProps, "deletedAt">): Candidate {
-        return new Candidate({ ...props, deletedAt: null });
+    public static create(props: Omit<CandidateProps, "deletedAt" | "version">): Candidate {
+        return new Candidate({ ...props, deletedAt: null, version: 0 });
     }
 
     public static restore(props: CandidateProps): Candidate {
@@ -92,5 +92,9 @@ export class Candidate {
 
     public get isDeleted(): boolean {
         return this.props.deletedAt !== null;
+    }
+
+    public get version(): number {
+        return this.props.version;
     }
 }

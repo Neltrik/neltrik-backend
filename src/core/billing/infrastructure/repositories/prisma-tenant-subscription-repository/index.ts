@@ -40,17 +40,6 @@ export class PrismaTenantSubscriptionRepository extends TenantSubscriptionReposi
         return TenantSubscriptionMapper.toDomain(subscription);
     }
 
-    public async findByTenantId(tenantId: string): Promise<TenantSubscription | null> {
-        const subscription = await this.prisma.tenantClient.tenantSubscription.findFirst({
-            where: { tenantId },
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        });
-        if (!subscription) {
-            return null;
-        }
-        return TenantSubscriptionMapper.toDomain(subscription);
-    }
-
     public async findActiveByTenantId(tenantId: string): Promise<TenantSubscription | null> {
         const subscription = await this.prisma.tenantClient.tenantSubscription.findFirst({
             where: { tenantId, status: "ACTIVE" },

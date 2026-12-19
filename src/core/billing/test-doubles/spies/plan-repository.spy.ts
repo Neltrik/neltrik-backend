@@ -18,7 +18,6 @@ export class TenantSubscriptionRepositorySpy extends TenantSubscriptionRepositor
     public create = jest.fn<Promise<TenantSubscription>, [TenantSubscription]>();
     public update = jest.fn<Promise<void>, [TenantSubscription]>();
     public get = jest.fn<Promise<TenantSubscription | null>, [string]>();
-    public findByTenantId = jest.fn<Promise<TenantSubscription | null>, [string]>();
     public findActiveByTenantId = jest.fn<Promise<TenantSubscription | null>, [string]>();
     public listByTenantId = jest.fn<Promise<TenantSubscription[]>, [ListByTenantIdInput]>();
     public delete = jest.fn<Promise<void>, [string]>();

@@ -1,7 +1,6 @@
 import { CandidateAlreadyDeletedError, InvalidNameError } from "../../errors";
 import type { CandidateProps } from "../../types";
-import type { Email } from "../../value-objects/email";
-import type { Phone } from "../../value-objects/phone";
+import { type Email, Phone } from "../../value-objects";
 
 export class Candidate {
     private readonly props: CandidateProps;
@@ -19,14 +18,14 @@ export class Candidate {
         return new Candidate(props);
     }
 
-    public update(data: { name?: string; phone?: Phone | null; cvFileId?: string | null }): void {
+    public update(data: { name?: string; phone?: string | null; cvFileId?: string | null }): void {
         this.ensureCanBeUpdated();
         if (data.name !== undefined) {
             this.ensureNameIsNotEmpty(data.name);
             this.props.name = data.name;
         }
         if (data.phone !== undefined) {
-            this.props.phone = data.phone;
+            this.props.phone = data.phone !== null ? Phone.create(data.phone) : null;
         }
         if (data.cvFileId !== undefined) {
             this.props.cvFileId = data.cvFileId;

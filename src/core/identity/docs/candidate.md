@@ -35,7 +35,6 @@ El Candidate tampoco conoce el historial de aplicaciones a vacantes; esa respons
 - Todo Candidate puede tener un phone opcional.
 - Todo Candidate puede tener un cvFileId opcional (referencia al módulo File Storage).
 - Los Candidates son globales: no pertenecen a ningún Tenant (no tienen tenantId).
-- Los Candidates nunca se eliminan físicamente; pueden ser marcados como eliminados lógicamente por el propio dueño.
 - Un Candidate recién creado no tiene credenciales de autenticación; puede aplicar a vacantes, pero no puede acceder al Candidate Portal.
 - Un Candidate accede al Candidate Portal únicamente cuando el módulo Authentication le ha creado una AuthenticationAccount asociada (referenciada por userId = candidate.id) con emailVerified = true.
 - El estado de verificación del candidato se deriva de la existencia y estado de su AuthenticationAccount asociada en el módulo Authentication; el Candidate no almacena este estado.
@@ -119,11 +118,14 @@ Representa el número de teléfono del candidato.
 ## 4.2 Gestión
 
 - Un Candidate puede ser actualizado por su dueño (nombre, teléfono, CV).
-- La actualización permite modificar: name, phone, cvFileId.
-- La actualización setea updatedAt con la fecha actual.
-- Los Candidates nunca se eliminan físicamente; pueden ser marcados como eliminados lógicamente por el propio dueño.
-- La eliminación es lógica: el Candidate se marca como eliminado, pero se conserva el registro.
-- Al eliminar el Candidate, también se debe desvincular la AuthenticationAccount asociada (la AuthenticationAccount puede continuar existiendo sin Candidate).
+- Los Candidates nunca se eliminan físicamente; se marcan como eliminados lógicamente (deletedAt).
+- El proceso de eliminación:
+    1. Revocar todas las sesiones activas del candidato.
+    2. Marcar el candidato como eliminado (deletedAt).
+    3. Emitir evento de dominio `CandidateDeletedEvent` (BullMQ).
+    4. Los módulos consumidores (ATS, File Storage, Authentication, Notifications) escuchan el evento y purgan sus propias referencias al candidato.
+- El Candidate solo emite el evento; cada módulo es responsable de limpiar sus propios registros huérfanos.
+- La limpieza es asíncrona (eventual consistency).
 
 ## 4.3 Aislamiento
 

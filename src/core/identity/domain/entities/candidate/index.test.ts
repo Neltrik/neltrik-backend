@@ -14,6 +14,7 @@ const createProps = (): Omit<CandidateProps, "deletedAt"> => {
         cvFileId: "cv-file-id",
         createdAt,
         updatedAt: createdAt,
+        version: 0,
     };
 };
 
@@ -147,5 +148,11 @@ describe("Candidate", () => {
         expect(candidate.createdAt).toEqual(props.createdAt);
         expect(candidate.deletedAt).toBeNull();
         expect(candidate.isDeleted).toBe(false);
+    });
+
+    it("should expose the candidate version", () => {
+        const props = { ...createProps(), version: 5 };
+        const candidate = Candidate.restore({ ...props, deletedAt: null });
+        expect(candidate.version).toBe(5);
     });
 });

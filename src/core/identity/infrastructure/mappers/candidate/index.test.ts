@@ -13,6 +13,7 @@ const createProps = () => {
         email: Email.create("omar@gmail.com"),
         phone: Phone.create("+573001234567"),
         cvFileId: "cv-file-id",
+        version: 1,
         createdAt,
         updatedAt: createdAt,
         deletedAt: null,
@@ -29,6 +30,7 @@ describe("CandidateMapper", () => {
             email: candidate.email.value,
             phone: candidate.phone?.value ?? null,
             cvFileId: candidate.cvFileId,
+            version: candidate.version,
             createdAt: candidate.createdAt,
             updatedAt: candidate.updatedAt,
             deletedAt: candidate.deletedAt,
@@ -37,7 +39,7 @@ describe("CandidateMapper", () => {
 
     it("should map a persistence candidate to domain", () => {
         const props = createProps();
-        const persistence: PrismaCandidate = { ...props, email: props.email.value, phone: props.phone.value || null };
+        const persistence: PrismaCandidate = { ...props, email: props.email.value, phone: props.phone.value };
         const candidate = CandidateMapper.toDomain(persistence);
         expect(candidate).toBeInstanceOf(Candidate);
         expect(candidate.id).toBe(persistence.id);
@@ -45,6 +47,7 @@ describe("CandidateMapper", () => {
         expect(candidate.email.value).toBe(persistence.email);
         expect(candidate.phone?.value).toBe(persistence.phone);
         expect(candidate.cvFileId).toBe(persistence.cvFileId);
+        expect(candidate.version).toBe(persistence.version);
         expect(candidate.createdAt).toEqual(persistence.createdAt);
         expect(candidate.updatedAt).toEqual(persistence.updatedAt);
         expect(candidate.deletedAt).toBeNull();
@@ -89,6 +92,18 @@ describe("CandidateMapper", () => {
         expect(candidate.cvFileId).toBeNull();
     });
 
+    it("should preserve version when mapping to domain", () => {
+        const props = createProps();
+        const persistence: PrismaCandidate = {
+            ...props,
+            email: props.email.value,
+            phone: props.phone.value,
+            version: 5,
+        };
+        const candidate = CandidateMapper.toDomain(persistence);
+        expect(candidate.version).toBe(5);
+    });
+
     it("should preserve deletedAt when mapping to domain", () => {
         const deletedAt = new Date("2025-02-01T00:00:00.000Z");
         const props = createProps();
@@ -112,6 +127,7 @@ describe("CandidateMapper", () => {
         expect(restoredCandidate.email.value).toBe(candidate.email.value);
         expect(restoredCandidate.phone?.value).toBe(candidate.phone?.value);
         expect(restoredCandidate.cvFileId).toBe(candidate.cvFileId);
+        expect(restoredCandidate.version).toBe(candidate.version);
         expect(restoredCandidate.createdAt).toEqual(candidate.createdAt);
         expect(restoredCandidate.updatedAt).toEqual(candidate.updatedAt);
         expect(restoredCandidate.deletedAt).toEqual(candidate.deletedAt);
@@ -125,5 +141,13 @@ describe("CandidateMapper", () => {
         const restoredCandidate = CandidateMapper.toDomain(persistence);
         expect(persistence.phone).toBeNull();
         expect(restoredCandidate.phone).toBeNull();
+    });
+
+    it("should preserve version when mapping from domain to persistence", () => {
+        const props = createProps();
+        props.version = 3;
+        const candidate = Candidate.restore(props);
+        const persistence = CandidateMapper.toPersistence(candidate);
+        expect(persistence.version).toBe(3);
     });
 });

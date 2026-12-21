@@ -27,10 +27,10 @@ import {
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import { CandidateRepository, OrganizationUserRepository } from "./domain/interfaces";
 import { PrismaCandidateRepository, PrismaOrganizationUserRepository } from "./infrastructure/repositories";
-import { OrganizationUserController } from "./presentation/controllers/organization-users";
+import { CandidateController, OrganizationUserController } from "./presentation/controllers";
 
 @Module({
-    controllers: [OrganizationUserController],
+    controllers: [CandidateController, OrganizationUserController],
     providers: [
         GetCandidateUseCase,
         ListOrganizationUsersUseCase,

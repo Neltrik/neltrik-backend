@@ -5,3 +5,9 @@ export const ORGANIZATION_USER_MESSAGES = {
     SUSPENDED: "Organization user suspended successfully.",
     REACTIVATED: "Organization user reactivated successfully.",
 } as const;
+
+export const CANDIDATE_MESSAGES = {
+    RETRIEVED: "Candidate retrieved successfully.",
+    UPDATED: "Candidate updated successfully.",
+    DELETED: "Candidate deleted successfully.",
+} as const;

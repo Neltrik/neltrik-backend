@@ -3,7 +3,6 @@ import { UserNotFoundError } from "../../../../domain/errors";
 import { Email, Phone } from "../../../../domain/value-objects";
 import { CandidateRepositorySpy } from "../../../../test-doubles";
 import { GetCandidateUseCase } from "./index";
-import type { GetCandidateInput } from "./input";
 
 describe("GetCandidateUseCase", () => {
     const makeSut = () => {
@@ -22,25 +21,23 @@ describe("GetCandidateUseCase", () => {
         deletedAt: null,
         version: 1,
     });
-    const input: GetCandidateInput = {
-        candidateId: "candidate-id",
-    };
+    const candidateId = "candidate-id";
 
     describe("execute", () => {
         it("should get the candidate successfully", async () => {
             const sut = makeSut();
             sut.candidateRepository.get.mockResolvedValue(candidate);
-            await expect(sut.useCase.execute(input)).resolves.toEqual({
+            await expect(sut.useCase.execute(candidateId)).resolves.toEqual({
                 id: candidate.id,
                 name: candidate.name,
                 email: candidate.email.value,
-                phone: candidate.phone?.value,
+                phone: candidate.phone?.value ?? null,
                 cvFileId: candidate.cvFileId,
                 createdAt: candidate.createdAt,
                 updatedAt: candidate.updatedAt,
             });
             expect(sut.candidateRepository.get).toHaveBeenCalledTimes(1);
-            expect(sut.candidateRepository.get).toHaveBeenCalledWith(input.candidateId);
+            expect(sut.candidateRepository.get).toHaveBeenCalledWith(candidateId);
         });
 
         it("should get the candidate without phone", async () => {
@@ -57,7 +54,7 @@ describe("GetCandidateUseCase", () => {
                 version: 1,
             });
             sut.candidateRepository.get.mockResolvedValue(candidateWithoutPhone);
-            await expect(sut.useCase.execute(input)).resolves.toEqual({
+            await expect(sut.useCase.execute(candidateId)).resolves.toEqual({
                 id: candidateWithoutPhone.id,
                 name: candidateWithoutPhone.name,
                 email: candidateWithoutPhone.email.value,
@@ -67,7 +64,7 @@ describe("GetCandidateUseCase", () => {
                 updatedAt: candidateWithoutPhone.updatedAt,
             });
             expect(sut.candidateRepository.get).toHaveBeenCalledTimes(1);
-            expect(sut.candidateRepository.get).toHaveBeenCalledWith(input.candidateId);
+            expect(sut.candidateRepository.get).toHaveBeenCalledWith(candidateId);
         });
 
         it("should get the candidate without cvFileId", async () => {
@@ -84,31 +81,33 @@ describe("GetCandidateUseCase", () => {
                 version: 1,
             });
             sut.candidateRepository.get.mockResolvedValue(candidateWithoutCv);
-            await expect(sut.useCase.execute(input)).resolves.toEqual({
+            await expect(sut.useCase.execute(candidateId)).resolves.toEqual({
                 id: candidateWithoutCv.id,
                 name: candidateWithoutCv.name,
                 email: candidateWithoutCv.email.value,
-                phone: candidateWithoutCv.phone?.value,
+                phone: candidateWithoutCv.phone?.value ?? null,
                 cvFileId: null,
                 createdAt: candidateWithoutCv.createdAt,
                 updatedAt: candidateWithoutCv.updatedAt,
             });
+            expect(sut.candidateRepository.get).toHaveBeenCalledTimes(1);
+            expect(sut.candidateRepository.get).toHaveBeenCalledWith(candidateId);
         });
 
         it("should throw UserNotFoundError when the candidate does not exist", async () => {
             const sut = makeSut();
             sut.candidateRepository.get.mockResolvedValue(null);
-            await expect(sut.useCase.execute(input)).rejects.toThrow(UserNotFoundError);
+            await expect(sut.useCase.execute(candidateId)).rejects.toThrow(UserNotFoundError);
             expect(sut.candidateRepository.get).toHaveBeenCalledTimes(1);
-            expect(sut.candidateRepository.get).toHaveBeenCalledWith(input.candidateId);
+            expect(sut.candidateRepository.get).toHaveBeenCalledWith(candidateId);
         });
 
         it("should propagate candidate repository get errors", async () => {
             const sut = makeSut();
             sut.candidateRepository.get.mockRejectedValue(new Error("Get error"));
-            await expect(sut.useCase.execute(input)).rejects.toThrow("Get error");
+            await expect(sut.useCase.execute(candidateId)).rejects.toThrow("Get error");
             expect(sut.candidateRepository.get).toHaveBeenCalledTimes(1);
-            expect(sut.candidateRepository.get).toHaveBeenCalledWith(input.candidateId);
+            expect(sut.candidateRepository.get).toHaveBeenCalledWith(candidateId);
         });
     });
 });

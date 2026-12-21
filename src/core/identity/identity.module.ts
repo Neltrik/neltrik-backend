@@ -1,7 +1,9 @@
 import { forwardRef, HttpStatus, Module, OnModuleInit } from "@nestjs/common";
 
 import { AuditModule } from "@/core/audit/audit.module";
+import { AuthenticationModule } from "@/core/authentication/authentication.module";
 import { AuthorizationModule } from "@/core/authorization/authorization.module";
+import { NotificationsModule } from "@/core/notifications/notifications.module";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
@@ -11,6 +13,7 @@ import {
     GetCandidateUseCase,
     ListOrganizationUsersUseCase,
     ReactivateOrganizationUserUseCase,
+    SoftDeleteCandidateUseCase,
     SuspendOrganizationUserUseCase,
     UpdateCandidateUseCase,
 } from "./application/use-cases";
@@ -32,6 +35,7 @@ import { OrganizationUserController } from "./presentation/controllers/organizat
         GetCandidateUseCase,
         ListOrganizationUsersUseCase,
         ReactivateOrganizationUserUseCase,
+        SoftDeleteCandidateUseCase,
         SuspendOrganizationUserUseCase,
         UpdateCandidateUseCase,
         CreateCandidateOhsUseCase,
@@ -52,7 +56,13 @@ import { OrganizationUserController } from "./presentation/controllers/organizat
             useClass: PrismaOrganizationUserRepository,
         },
     ],
-    imports: [AuditModule, forwardRef(() => AuthorizationModule), forwardRef(() => TenantModule)],
+    imports: [
+        AuditModule,
+        forwardRef(() => AuthenticationModule),
+        forwardRef(() => AuthorizationModule),
+        NotificationsModule,
+        forwardRef(() => TenantModule),
+    ],
     exports: [UserApi],
 })
 export class IdentityModule implements OnModuleInit {

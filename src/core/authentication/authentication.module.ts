@@ -30,6 +30,7 @@ import {
     ValidateEmailVerificationUseCase,
     ValidateSessionUseCase,
 } from "./application/use-cases";
+import { RevokeAllSessionsOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
 import {
     AuthenticationAccountRepository,
@@ -81,6 +82,7 @@ import {
         RevokeSessionUseCase,
         ValidateEmailVerificationUseCase,
         ValidateSessionUseCase,
+        RevokeAllSessionsOhsUseCase,
         EmailPasswordProviderStrategy,
         {
             provide: AuthenticationStrategyFactory,

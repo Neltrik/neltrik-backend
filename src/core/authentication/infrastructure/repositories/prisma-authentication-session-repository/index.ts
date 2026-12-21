@@ -71,6 +71,13 @@ export class PrismaAuthenticationSessionRepository extends AuthenticationSession
         });
     }
 
+    public async revokeAll(accountId: string): Promise<void> {
+        await this.prisma.authenticationSession.updateMany({
+            where: { authenticationAccountId: accountId, revokedAt: null },
+            data: { revokedAt: new Date(), updatedAt: new Date() },
+        });
+    }
+
     public async findByIdWithOwnerState(id: string): Promise<SessionWithOwnerState | null> {
         const session = await this.prisma.tenantClient.authenticationSession.findUnique({
             where: { id },

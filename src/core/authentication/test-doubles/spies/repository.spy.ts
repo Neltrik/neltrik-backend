@@ -38,6 +38,7 @@ export class AuthenticationSessionRepositorySpy extends AuthenticationSessionRep
     public findByAuthenticationAccountId = jest.fn<Promise<AuthenticationSession[]>, [string]>();
     public invalidateByAccount = jest.fn<Promise<void>, [string, TransactionContext]>();
     public revokeAllExcept = jest.fn<Promise<void>, [string, string, TransactionContext]>();
+    public revokeAll = jest.fn<Promise<void>, [string]>();
     public findByIdWithOwnerState = jest.fn<Promise<SessionWithOwnerState | null>, [string]>();
 }
 

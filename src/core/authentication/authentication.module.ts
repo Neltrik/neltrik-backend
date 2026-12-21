@@ -11,6 +11,8 @@ import { TenantModule } from "@/core/tenant/tenant.module";
 import { SessionValidator } from "@/shared/auth";
 import { DomainStatusRegistry } from "@/shared/http";
 
+import { AuthenticationSessionApi } from "./api";
+import { AuthenticationSessionApiImpl } from "./api/authentication-session/impl";
 import {
     GetAccountByEmailUseCase,
     GetAccountByUserIdUseCase,
@@ -116,6 +118,10 @@ import {
             provide: SessionValidator,
             useClass: SessionValidatorProvider,
         },
+        {
+            provide: AuthenticationSessionApi,
+            useClass: AuthenticationSessionApiImpl,
+        },
     ],
     imports: [
         JwtModule.register({ secret: env.JWT_SECRET }),
@@ -126,7 +132,7 @@ import {
         NotificationsModule,
         TenantModule,
     ],
-    exports: [SessionValidator],
+    exports: [SessionValidator, AuthenticationSessionApi],
 })
 export class AuthenticationModule implements OnModuleInit {
     public onModuleInit(): void {

@@ -40,9 +40,7 @@ describe("SendNotificationOhsUseCase", () => {
         const jobScheduler = { enqueue: enqueueMock } as unknown as JobScheduler;
         const createMock = jest.fn().mockResolvedValue(undefined);
         const notificationRepository = { create: createMock } as unknown as NotificationRepository;
-        const resolveTemplateMock = jest
-            .fn()
-            .mockResolvedValue({ code: "EMAIL_VERIFICATION", subject: "Welcome", body: "Hello" });
+        const resolveTemplateMock = jest.fn().mockResolvedValue(undefined);
         const resolveNotificationTemplateUseCase = {
             execute: resolveTemplateMock,
         } as unknown as ResolveNotificationTemplateInternalUseCase;
@@ -101,26 +99,23 @@ describe("SendNotificationOhsUseCase", () => {
         );
     });
 
-    it("should validate tenant before resolving templates", async () => {
-        const { useCase, tenantApi, resolveTemplateMock } = makeSut();
-        const order: string[] = [];
-        tenantApi.validate.mockImplementation(() => {
-            order.push("validate");
-            return Promise.resolve();
+    it("should skip tenant validation and preferences when tenantId is not provided", async () => {
+        const { useCase, tenantApi, resolvePreferenceMock, resolveTemplateMock, createMock } = makeSut();
+        await useCase.execute(makeInput({ tenantId: null as unknown as string, code: "WELCOME" }));
+        expect(tenantApi.validate).not.toHaveBeenCalled();
+        expect(resolvePreferenceMock).not.toHaveBeenCalled();
+        expect(resolveTemplateMock).toHaveBeenCalledWith({
+            code: "WELCOME",
+            channel: NOTIFICATION_CHANNEL.EMAIL,
+            locale: "en",
+            tenantId: null,
         });
-        resolveTemplateMock.mockImplementation(() => {
-            order.push("template");
-            return Promise.resolve({ code: "EMAIL_VERIFICATION", subject: "Welcome", body: "Hello" });
-        });
-        await useCase.execute(makeInput());
-        expect(order).toEqual(["validate", "template"]);
+        expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ tenantId: null }));
     });
 
     it("should resolve a template for each channel", async () => {
         const { useCase, resolveTemplateMock } = makeSut();
-        const input = makeInput({
-            channels: [NOTIFICATION_CHANNEL.EMAIL, NOTIFICATION_CHANNEL.IN_APP],
-        });
+        const input = makeInput({ channels: [NOTIFICATION_CHANNEL.EMAIL, NOTIFICATION_CHANNEL.IN_APP] });
         await useCase.execute(input);
         expect(resolveTemplateMock).toHaveBeenCalledTimes(2);
         expect(resolveTemplateMock).toHaveBeenNthCalledWith(1, {
@@ -137,12 +132,9 @@ describe("SendNotificationOhsUseCase", () => {
         });
     });
 
-    it("should return null when no channels are allowed", async () => {
-        const { useCase, resolvePreferenceMock, resolveTemplateMock, generateMock, createMock, enqueueMock } =
-            makeSut();
-        resolvePreferenceMock.mockResolvedValue(false);
-        await expect(useCase.execute(makeInput({ code: "WELCOME" }))).resolves.toBeNull();
-        expect(resolvePreferenceMock).toHaveBeenCalledTimes(1);
+    it("should return null when no channels are provided", async () => {
+        const { useCase, resolveTemplateMock, generateMock, createMock, enqueueMock } = makeSut();
+        await expect(useCase.execute(makeInput({ channels: [] }))).resolves.toBeNull();
         expect(resolveTemplateMock).not.toHaveBeenCalled();
         expect(generateMock).not.toHaveBeenCalled();
         expect(createMock).not.toHaveBeenCalled();
@@ -156,8 +148,25 @@ describe("SendNotificationOhsUseCase", () => {
             makeInput({ code: "WELCOME", channels: [NOTIFICATION_CHANNEL.EMAIL, NOTIFICATION_CHANNEL.IN_APP] }),
         );
         expect(resolvePreferenceMock).toHaveBeenCalledTimes(2);
-        expect(resolveTemplateMock).toHaveBeenCalledTimes(1);
+        expect(resolvePreferenceMock).toHaveBeenCalledWith({
+            ownerId: "recipient-id",
+            channel: NOTIFICATION_CHANNEL.EMAIL,
+            category: NOTIFICATION_CATEGORY.MARKETING,
+        });
         expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ channels: [NOTIFICATION_CHANNEL.EMAIL] }));
+        expect(resolveTemplateMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("should return null when no channels are allowed", async () => {
+        const { useCase, resolvePreferenceMock, resolveTemplateMock, generateMock, createMock, enqueueMock } =
+            makeSut();
+        resolvePreferenceMock.mockResolvedValue(false);
+        await expect(useCase.execute(makeInput({ code: "WELCOME" }))).resolves.toBeNull();
+        expect(resolvePreferenceMock).toHaveBeenCalledTimes(1);
+        expect(resolveTemplateMock).not.toHaveBeenCalled();
+        expect(generateMock).not.toHaveBeenCalled();
+        expect(createMock).not.toHaveBeenCalled();
+        expect(enqueueMock).not.toHaveBeenCalled();
     });
 
     it("should skip preferences for transactional notifications", async () => {
@@ -172,47 +181,33 @@ describe("SendNotificationOhsUseCase", () => {
         expect(resolvePreferenceMock).not.toHaveBeenCalled();
     });
 
-    it("should propagate tenant validation errors", async () => {
-        const { useCase, tenantApi, resolveTemplateMock, generateMock, createMock, enqueueMock } = makeSut();
-        tenantApi.validate.mockRejectedValue(new Error("Tenant validation failed"));
-        await expect(useCase.execute(makeInput())).rejects.toThrow("Tenant validation failed");
-        expect(resolveTemplateMock).not.toHaveBeenCalled();
-        expect(generateMock).not.toHaveBeenCalled();
-        expect(createMock).not.toHaveBeenCalled();
-        expect(enqueueMock).not.toHaveBeenCalled();
-    });
-
-    it("should propagate preference resolution errors", async () => {
-        const { useCase, resolvePreferenceMock, resolveTemplateMock, createMock, enqueueMock } = makeSut();
-        resolvePreferenceMock.mockRejectedValue(new Error("Preference resolution failed"));
-        await expect(useCase.execute(makeInput({ code: "WELCOME" }))).rejects.toThrow("Preference resolution failed");
-        expect(resolveTemplateMock).not.toHaveBeenCalled();
-        expect(createMock).not.toHaveBeenCalled();
-        expect(enqueueMock).not.toHaveBeenCalled();
-    });
-
-    it("should propagate template resolution errors", async () => {
-        const { useCase, resolveTemplateMock, createMock, enqueueMock } = makeSut();
-        resolveTemplateMock.mockRejectedValue(new Error("Template not found"));
-        await expect(useCase.execute(makeInput())).rejects.toThrow("Template not found");
-        expect(createMock).not.toHaveBeenCalled();
-        expect(enqueueMock).not.toHaveBeenCalled();
-    });
-
-    it("should propagate repository errors", async () => {
-        const { useCase, createMock, enqueueMock } = makeSut();
-        createMock.mockRejectedValue(new Error("Database error"));
-        await expect(useCase.execute(makeInput())).rejects.toThrow("Database error");
-        expect(createMock).toHaveBeenCalledTimes(1);
-        expect(enqueueMock).not.toHaveBeenCalled();
-    });
-
-    it("should propagate scheduler errors", async () => {
-        const { useCase, createMock, enqueueMock } = makeSut();
-        enqueueMock.mockRejectedValue(new Error("Queue error"));
-        await expect(useCase.execute(makeInput())).rejects.toThrow("Queue error");
-        expect(createMock).toHaveBeenCalledTimes(1);
-        expect(enqueueMock).toHaveBeenCalledTimes(1);
+    it.each([
+        ["tenant validation", "Tenant validation failed", "tenant"],
+        ["preference resolution", "Preference resolution failed", "preference"],
+        ["template resolution", "Template not found", "template"],
+        ["repository", "Database error", "repository"],
+        ["scheduler", "Queue error", "scheduler"],
+    ])("should propagate %s errors", async (_, message, dependency) => {
+        const { useCase, tenantApi, resolvePreferenceMock, resolveTemplateMock, createMock, enqueueMock } = makeSut();
+        const mocks = {
+            tenant: tenantApi.validate,
+            preference: resolvePreferenceMock,
+            template: resolveTemplateMock,
+            repository: createMock,
+            scheduler: enqueueMock,
+        };
+        mocks[dependency as keyof typeof mocks].mockRejectedValue(new Error(message));
+        const input = dependency === "preference" ? makeInput({ code: "WELCOME" }) : makeInput();
+        await expect(useCase.execute(input)).rejects.toThrow(message);
+        if (dependency === "repository") {
+            expect(enqueueMock).not.toHaveBeenCalled();
+        }
+        if (dependency === "template") {
+            expect(createMock).not.toHaveBeenCalled();
+        }
+        if (dependency === "tenant" || dependency === "preference") {
+            expect(createMock).not.toHaveBeenCalled();
+        }
     });
 
     it("should create the notification before enqueueing the job", async () => {

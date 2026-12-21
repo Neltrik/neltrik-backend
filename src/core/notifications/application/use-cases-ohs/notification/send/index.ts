@@ -31,7 +31,9 @@ export class SendNotificationOhsUseCase {
     ) {}
 
     public async execute(input: SendNotificationOhsInput): Promise<string | null> {
-        await this.tenantApi.validate(input.tenantId);
+        if (input.tenantId) {
+            await this.tenantApi.validate(input.tenantId);
+        }
         const channels = await this.filterChannels(input);
         if (channels.length === 0) {
             return null;
@@ -41,12 +43,12 @@ export class SendNotificationOhsUseCase {
                 code: input.code,
                 channel,
                 locale: input.locale,
-                tenantId: input.tenantId,
+                tenantId: input.tenantId ?? null,
             });
         }
         const notification = Notification.create({
             id: this.idGenerator.generate(),
-            tenantId: input.tenantId,
+            tenantId: input.tenantId ?? null,
             recipientId: input.recipientId,
             recipientEmail: input.recipientEmail,
             code: input.code,
@@ -66,6 +68,9 @@ export class SendNotificationOhsUseCase {
     }
 
     private async filterChannels(input: SendNotificationOhsInput): Promise<NotificationChannel[]> {
+        if (!input.tenantId) {
+            return input.channels;
+        }
         const category = NOTIFICATION_CODE_CATEGORIES[input.code];
         if (category === NOTIFICATION_CATEGORY.TRANSACTIONAL) {
             return input.channels;

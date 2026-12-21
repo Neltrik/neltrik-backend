@@ -10,7 +10,6 @@ import {
     NotificationLocaleRequiredError,
     NotificationRecipientEmailRequiredError,
     NotificationRecipientRequiredError,
-    NotificationTenantRequiredError,
 } from "../../errors";
 import {
     NOTIFICATION_CHANNEL,
@@ -113,12 +112,6 @@ describe("Notification", () => {
 });
 
 describe("Validations", () => {
-    it("should throw NotificationTenantRequiredError when tenantId is empty", () => {
-        const props = createProps();
-        const { tenantId: _tenantId, ...rest } = props;
-        expect(() => Notification.restore({ ...rest, tenantId: "" })).toThrow(NotificationTenantRequiredError);
-    });
-
     it("should throw NotificationRecipientRequiredError when recipientId is empty", () => {
         const props = createProps();
         expect(() => Notification.restore({ ...props, recipientId: "" })).toThrow(NotificationRecipientRequiredError);

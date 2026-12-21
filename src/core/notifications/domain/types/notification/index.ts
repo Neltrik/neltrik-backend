@@ -18,7 +18,7 @@ export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = Object.valu
 export type NotificationPayload = Record<string, unknown>;
 export type NotificationProps = {
     id: string;
-    tenantId: string;
+    tenantId: string | null;
     recipientId: string;
     recipientEmail: string | null;
     code: string;

@@ -10,7 +10,6 @@ import {
     NotificationLocaleRequiredError,
     NotificationRecipientEmailRequiredError,
     NotificationRecipientRequiredError,
-    NotificationTenantRequiredError,
 } from "../../errors";
 import {
     NOTIFICATION_CHANNEL,
@@ -27,7 +26,6 @@ export class Notification {
     private props: NotificationProps;
 
     private constructor(props: NotificationProps) {
-        this.ensureTenantIdIsValid(props.tenantId);
         this.ensureRecipientIdIsValid(props.recipientId);
         this.ensureCodeIsValid(props.code);
         this.ensureChannelsAreValid(props.channels);
@@ -55,12 +53,6 @@ export class Notification {
 
     public static restore(props: NotificationProps): Notification {
         return new Notification(props);
-    }
-
-    private ensureTenantIdIsValid(tenantId: string): void {
-        if (!tenantId) {
-            throw new NotificationTenantRequiredError();
-        }
     }
 
     private ensureRecipientIdIsValid(recipientId: string): void {
@@ -173,7 +165,7 @@ export class Notification {
         return this.props.id;
     }
 
-    public get tenantId(): string {
+    public get tenantId(): string | null {
         return this.props.tenantId;
     }
 

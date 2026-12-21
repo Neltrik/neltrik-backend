@@ -15,13 +15,19 @@ export class PrismaNotificationRepository extends NotificationRepository {
     }
 
     public async create(notification: Notification): Promise<void> {
-        await this.prisma.tenantClient.notification.create({
-            data: NotificationMapper.toPersistence(notification),
-        });
+        if (notification.tenantId) {
+            await this.prisma.tenantClient.notification.create({
+                data: NotificationMapper.toPersistence(notification),
+            });
+        } else {
+            await this.prisma.notification.create({
+                data: NotificationMapper.toPersistence(notification),
+            });
+        }
     }
 
     public async findById(id: string): Promise<Notification | null> {
-        const notification = await this.prisma.tenantClient.notification.findFirst({ where: { id } });
+        const notification = await this.prisma.notification.findFirst({ where: { id } });
         if (!notification) {
             return null;
         }
@@ -47,10 +53,17 @@ export class PrismaNotificationRepository extends NotificationRepository {
     }
 
     public async update(notification: Notification): Promise<void> {
-        await this.prisma.tenantClient.notification.update({
-            where: { id: notification.id },
-            data: NotificationMapper.toPersistence(notification),
-        });
+        if (notification.tenantId) {
+            await this.prisma.tenantClient.notification.update({
+                where: { id: notification.id },
+                data: NotificationMapper.toPersistence(notification),
+            });
+        } else {
+            await this.prisma.notification.update({
+                where: { id: notification.id },
+                data: NotificationMapper.toPersistence(notification),
+            });
+        }
     }
 
     public async listByEmail(): Promise<Notification[]> {

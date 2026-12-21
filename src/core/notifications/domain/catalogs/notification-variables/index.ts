@@ -1,6 +1,7 @@
 export const NOTIFICATION_VARIABLES = {
     RESET_PASSWORD: ["name", "email", "resetUrl", "tenantName"],
     EMAIL_VERIFICATION: ["name", "email", "verificationUrl", "tenantName"],
+    ACCOUNT_DELETED: ["name", "email"],
     INVITATION: ["inviterName", "tenantName", "invitationUrl"],
     COMPANY_INVITATION: ["inviterName", "companyName", "tenantName", "invitationUrl"],
     WELCOME: ["name", "tenantName"],

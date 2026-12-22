@@ -10,7 +10,7 @@ import {
     TenantSubscriptionApiSpy,
     UserApiSpy,
 } from "../../../../test-doubles";
-import { RegisterUseCase } from "./index";
+import { RegisterOrganizationUserUseCase } from "./index";
 import type { RegisterInput } from "./input";
 
 const makeInput = (): RegisterInput => ({
@@ -22,7 +22,7 @@ const makeInput = (): RegisterInput => ({
     credentials: { email: "john@company.com", password: "Password123" },
 });
 
-describe("RegisterUseCase", () => {
+describe("RegisterOrganizationUserUseCase", () => {
     const makeSut = () => {
         const tenantSubscriptionApi = new TenantSubscriptionApiSpy();
         tenantSubscriptionApi.get.mockResolvedValue({ maxUsers: 10 } as Awaited<
@@ -50,7 +50,7 @@ describe("RegisterUseCase", () => {
         accountRepository.delete.mockResolvedValue(undefined);
         const strategyFactory = new ProviderAuthenticationStrategyFactorySpy();
         strategyFactory.strategy.register.mockResolvedValue({ passwordHash: "hashed-password" });
-        const useCase = new RegisterUseCase(
+        const useCase = new RegisterOrganizationUserUseCase(
             tenantSubscriptionApi,
             membershipApi,
             userApi,

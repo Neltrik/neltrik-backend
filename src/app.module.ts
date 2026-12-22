@@ -23,6 +23,7 @@ import { ErrorsModule } from "./shared/errors/errors.module";
 import { HttpModule } from "./shared/http";
 import { IdGeneratorModule } from "./shared/id-generator";
 import { JobsModule } from "./shared/jobs/jobs.module";
+import { RedisModule } from "./shared/redis/redis.module";
 import { SanitizationGuard, SanitizationModule } from "./shared/sanitization";
 import { CompanyHeaderValidationMiddleware } from "./shared/zod";
 
@@ -33,13 +34,7 @@ import { CompanyHeaderValidationMiddleware } from "./shared/zod";
             imports: [ConfigModule],
             inject: [ConfigService],
             useFactory: (config: ConfigService) => ({
-                throttlers: [
-                    {
-                        name: "default",
-                        ttl: 900000,
-                        limit: 100,
-                    },
-                ],
+                throttlers: [{ name: "default", ttl: 900000, limit: 100 }],
                 storage: new ThrottlerStorageRedisService(new Redis(config.getOrThrow<string>("REDIS_URL"))),
             }),
         }),
@@ -49,6 +44,7 @@ import { CompanyHeaderValidationMiddleware } from "./shared/zod";
         AuthModule,
         IdGeneratorModule,
         JobsModule,
+        RedisModule,
         SanitizationModule,
         AuditModule,
         AuthenticationModule,

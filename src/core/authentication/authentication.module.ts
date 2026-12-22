@@ -40,9 +40,16 @@ import {
     EmailVerificationRepository,
     PasswordHasherProvider,
     PasswordResetRepository,
+    SecureCodeGeneratorProvider,
     Sha256HasherProvider,
 } from "./domain/interfaces";
-import { PasswordHasher, SessionValidatorProvider, Sha256Hasher, TokenProvider } from "./infrastructure/providers";
+import {
+    PasswordHasher,
+    SecureCodeGenerator,
+    SessionValidatorProvider,
+    Sha256Hasher,
+    TokenProvider,
+} from "./infrastructure/providers";
 import {
     PrismaAuthenticationAccountRepository,
     PrismaAuthenticationSessionRepository,
@@ -99,6 +106,10 @@ import {
         {
             provide: Sha256HasherProvider,
             useClass: Sha256Hasher,
+        },
+        {
+            provide: SecureCodeGeneratorProvider,
+            useClass: SecureCodeGenerator,
         },
         {
             provide: AuthenticationAccountRepository,

@@ -1,12 +1,23 @@
 import { CsrfTokenProvider } from "@/shared/auth/providers";
+import { KeyValueStorageProvider } from "@/shared/redis";
 
-import { PasswordHasherProvider } from "../../domain/interfaces";
+import { PasswordHasherProvider, SecureCodeGeneratorProvider } from "../../domain/interfaces";
 import { Sha256Hasher, TokenProvider } from "../../infrastructure/providers";
 import { EmailPasswordProviderStrategy, ProviderAuthenticationStrategyFactory } from "../../infrastructure/strategies";
 
 export class ProviderAuthenticationStrategySpy extends EmailPasswordProviderStrategy {
     public override authenticate = jest.fn();
     public override register = jest.fn();
+}
+
+export class SecureCodeGeneratorProviderSpy extends SecureCodeGeneratorProvider {
+    public generate = jest.fn<string, [number?]>();
+}
+
+export class KeyValueStorageProviderSpy extends KeyValueStorageProvider {
+    public set = jest.fn<Promise<void>, [string, string, number?]>();
+    public get = jest.fn<Promise<string | null>, [string]>();
+    public delete = jest.fn<Promise<void>, [string]>();
 }
 
 export class ProviderAuthenticationStrategyFactorySpy extends ProviderAuthenticationStrategyFactory {

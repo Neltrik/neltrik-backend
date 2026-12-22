@@ -13,11 +13,12 @@ import type {
     RemoveMembershipResultDto,
 } from "@/core/company/api";
 import { MembershipApi } from "@/core/company/api";
-import type {
-    DeleteUserResultDto,
-    GetUserRequestDto,
-    RegisterUserRequestDto,
-    RegisterUserResultDto,
+import {
+    CandidateApi,
+    type DeleteUserResultDto,
+    type GetUserRequestDto,
+    type RegisterUserRequestDto,
+    type RegisterUserResultDto,
 } from "@/core/identity/api";
 import { NotificationApi, type SendNotificationDto } from "@/core/notifications/api";
 import {
@@ -30,6 +31,10 @@ import {
 export class InvitationApiSpy {
     public validate = jest.fn<Promise<InvitationResultDto>, [string]>();
     public consume = jest.fn<Promise<ConsumeInvitationResultDto>, [string]>();
+}
+
+export class CandidateApiSpy extends CandidateApi {
+    public validateEmailAvailability = jest.fn<Promise<void>, [string]>();
 }
 
 export class UserApiSpy {

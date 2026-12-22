@@ -16,7 +16,11 @@ import { Permissions, PublicPermission } from "@/shared/authorization";
 import { ApiContract, Response, RESPONSE_CODES } from "@/shared/http";
 import { ZodValidationPipe } from "@/shared/zod";
 
-import { GetAccountByEmailUseCase, GetAccountByUserIdUseCase, RegisterUseCase } from "../../../application/use-cases";
+import {
+    GetAccountByEmailUseCase,
+    GetAccountByUserIdUseCase,
+    RegisterOrganizationUserUseCase,
+} from "../../../application/use-cases";
 import { type AuthenticationAccount } from "../../../domain/entities";
 import {
     GetAccountQueryDto,
@@ -33,7 +37,7 @@ export class AccountController {
     constructor(
         private readonly getAccountByEmailUseCase: GetAccountByEmailUseCase,
         private readonly getAccountByUserIdUseCase: GetAccountByUserIdUseCase,
-        private readonly registerUseCase: RegisterUseCase,
+        private readonly registerOrganizationUserUseCase: RegisterOrganizationUserUseCase,
     ) {}
 
     @ApiOperation({
@@ -70,7 +74,7 @@ export class AccountController {
         @Body(new ZodValidationPipe(registerAccountSchema))
         body: RegisterAccountRequestDto,
     ): Promise<RegisterAccountResultDto> {
-        const result = await this.registerUseCase.execute({
+        const result = await this.registerOrganizationUserUseCase.execute({
             invitationToken: body.invitationToken,
             provider: body.provider,
             email: body.email,

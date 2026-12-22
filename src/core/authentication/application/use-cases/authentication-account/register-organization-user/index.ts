@@ -21,7 +21,7 @@ import { type RegisterOutput } from "./output";
 import type { RegisterSagaContext, RegisterStepResult } from "./types";
 
 @Injectable()
-export class RegisterUseCase {
+export class RegisterOrganizationUserUseCase {
     constructor(
         private readonly tenantSubscriptionApi: TenantSubscriptionApi,
         private readonly membershipApi: MembershipApi,

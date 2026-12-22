@@ -32,7 +32,6 @@ export class RequestCandidateRegistrationUseCase {
         const key = RedisKeys.pendingRegistration(input.email);
         await this.keyValueStorage.set(key, JSON.stringify(pendingData), 900);
         await this.notificationApi.send({
-            recipientId: "",
             recipientEmail: input.email,
             code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
             channels: [NOTIFICATION_CHANNEL.EMAIL],

@@ -3,8 +3,8 @@ import { type NotificationChannel, type NotificationPayload } from "../../domain
 
 export class SendNotificationDto {
     tenantId?: string;
-    recipientId!: string;
-    recipientEmail!: string | null;
+    recipientId?: string;
+    recipientEmail?: string;
     code!: NotificationCode;
     channels!: NotificationChannel[];
     payload!: NotificationPayload;

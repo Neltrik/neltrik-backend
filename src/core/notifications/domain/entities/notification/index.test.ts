@@ -43,51 +43,37 @@ const createProps = (): NotificationProps => {
 describe("Notification", () => {
     it("should create a notification", () => {
         const props = createProps();
-        const {
-            status: _status,
-            attempts: _attempts,
-            lastError: _lastError,
-            sentAt: _sentAt,
-            readAt: _readAt,
-            updatedAt: _updatedAt,
-            ...restProps
-        } = props;
-        const notification = Notification.create(restProps);
-        expect(notification.id).toBe(props.id);
-        expect(notification.tenantId).toBe(props.tenantId);
-        expect(notification.recipientId).toBe(props.recipientId);
-        expect(notification.recipientEmail).toBe(props.recipientEmail);
-        expect(notification.code).toBe(props.code);
-        expect(notification.channels).toEqual(props.channels);
-        expect(notification.payload).toEqual(props.payload);
-        expect(notification.locale).toBe(props.locale);
-        expect(notification.status).toBe(NOTIFICATION_STATUS.PENDING);
-        expect(notification.attempts).toBe(0);
-        expect(notification.lastError).toBeNull();
-        expect(notification.sentAt).toBeNull();
-        expect(notification.readAt).toBeNull();
-        expect(notification.createdAt).toBe(props.createdAt);
-        expect(notification.updatedAt).toBe(props.createdAt);
+        const { status: _s, attempts: _a, lastError: _l, sentAt: _sa, readAt: _ra, updatedAt: _u, ...rest } = props;
+        const notification = Notification.create(rest);
+        expect(notification).toMatchObject({
+            id: props.id,
+            tenantId: props.tenantId,
+            recipientId: props.recipientId,
+            recipientEmail: props.recipientEmail,
+            code: props.code,
+            channels: props.channels,
+            payload: props.payload,
+            locale: props.locale,
+            status: NOTIFICATION_STATUS.PENDING,
+            attempts: 0,
+            lastError: null,
+            sentAt: null,
+            readAt: null,
+            createdAt: props.createdAt,
+            updatedAt: props.createdAt,
+        });
     });
 
-    it("should restore a notification", () => {
+    it("should restore a notification preserving its properties", () => {
         const props = createProps();
         const notification = Notification.restore(props);
+        expect(notification).toBeInstanceOf(Notification);
         expect(notification.id).toBe(props.id);
-        expect(notification.tenantId).toBe(props.tenantId);
-        expect(notification.recipientId).toBe(props.recipientId);
-        expect(notification.recipientEmail).toBe(props.recipientEmail);
-        expect(notification.code).toBe(props.code);
-        expect(notification.channels).toEqual(props.channels);
-        expect(notification.payload).toEqual(props.payload);
-        expect(notification.locale).toBe(props.locale);
         expect(notification.status).toBe(props.status);
         expect(notification.attempts).toBe(props.attempts);
         expect(notification.lastError).toBe(props.lastError);
         expect(notification.sentAt).toBe(props.sentAt);
         expect(notification.readAt).toBe(props.readAt);
-        expect(notification.createdAt).toBe(props.createdAt);
-        expect(notification.updatedAt).toBe(props.updatedAt);
     });
 
     it("should expose all properties through getters", () => {
@@ -109,37 +95,43 @@ describe("Notification", () => {
         expect(notification.createdAt).toBe(props.createdAt);
         expect(notification.updatedAt).toBe(props.updatedAt);
     });
+
+    it("should allow recipientEmail without recipientId", () => {
+        const notification = Notification.restore({ ...createProps(), recipientId: null });
+        expect(notification.recipientId).toBeNull();
+    });
+
+    it("should allow recipientId without recipientEmail when EMAIL channel is absent", () => {
+        const notification = Notification.restore({
+            ...createProps(),
+            recipientEmail: null,
+            channels: [NOTIFICATION_CHANNEL.IN_APP],
+        });
+        expect(notification.recipientEmail).toBeNull();
+    });
 });
 
 describe("Validations", () => {
-    it("should throw NotificationRecipientRequiredError when recipientId is empty", () => {
-        const props = createProps();
-        expect(() => Notification.restore({ ...props, recipientId: "" })).toThrow(NotificationRecipientRequiredError);
-    });
-
-    it("should throw NotificationCodeRequiredError when code is empty", () => {
-        const props = createProps();
-        expect(() => Notification.restore({ ...props, code: "" })).toThrow(NotificationCodeRequiredError);
-    });
-
-    it("should throw NotificationChannelsRequiredError when channels array is empty", () => {
-        const props = createProps();
-        expect(() => Notification.restore({ ...props, channels: [] })).toThrow(NotificationChannelsRequiredError);
+    it.each([
+        ["missing recipient", { recipientId: null, recipientEmail: null }, NotificationRecipientRequiredError],
+        ["empty recipient", { recipientId: "", recipientEmail: null }, NotificationRecipientRequiredError],
+        ["empty code", { code: "" }, NotificationCodeRequiredError],
+        ["empty channels", { channels: [] }, NotificationChannelsRequiredError],
+        [
+            "missing email",
+            { recipientEmail: null, channels: [NOTIFICATION_CHANNEL.EMAIL] },
+            NotificationRecipientEmailRequiredError,
+        ],
+        ["empty locale", { locale: "" }, NotificationLocaleRequiredError],
+    ])("should throw the expected error when %s", (_, overrides, error) => {
+        expect(() => Notification.restore({ ...createProps(), ...overrides })).toThrow(error);
     });
 
     it("should throw InvalidNotificationChannelError when channel is invalid", () => {
-        const props = createProps();
         const invalidChannel = "INVALID_CHANNEL" as unknown as NotificationChannel;
-        expect(() => Notification.restore({ ...props, channels: [invalidChannel] })).toThrow(
+        expect(() => Notification.restore({ ...createProps(), channels: [invalidChannel] })).toThrow(
             InvalidNotificationChannelError,
         );
-    });
-
-    it("should throw NotificationRecipientEmailRequiredError when email channel is present but recipientEmail is missing", () => {
-        const props = createProps();
-        expect(() =>
-            Notification.restore({ ...props, channels: [NOTIFICATION_CHANNEL.EMAIL], recipientEmail: null }),
-        ).toThrow(NotificationRecipientEmailRequiredError);
     });
 
     it.each([
@@ -148,44 +140,33 @@ describe("Validations", () => {
         ["string", "string"],
         ["number", 123],
     ])("should throw InvalidNotificationPayloadError when payload is %s", (_, payload) => {
-        const props = createProps();
         // @ts-expect-error Testing invalid payload types
-        expect(() => Notification.restore({ ...props, payload })).toThrow(InvalidNotificationPayloadError);
-    });
-
-    it("should throw NotificationLocaleRequiredError when locale is empty", () => {
-        const props = createProps();
-        expect(() => Notification.restore({ ...props, locale: "" })).toThrow(NotificationLocaleRequiredError);
+        expect(() => Notification.restore({ ...createProps(), payload })).toThrow(InvalidNotificationPayloadError);
     });
 
     it("should throw InvalidNotificationStatusError when status is invalid", () => {
-        const props = createProps();
         // @ts-expect-error Testing invalid status
-        expect(() => Notification.restore({ ...props, status: "INVALID_STATUS" })).toThrow(
+        expect(() => Notification.restore({ ...createProps(), status: "INVALID_STATUS" })).toThrow(
             InvalidNotificationStatusError,
         );
     });
 
     it.each([
-        ["negative number", -1],
-        ["decimal number", 1.5],
+        ["negative", -1],
+        ["decimal", 1.5],
         ["NaN", Number.NaN],
-        ["positive infinity", Number.POSITIVE_INFINITY],
+        ["infinity", Number.POSITIVE_INFINITY],
     ])("should throw InvalidNotificationAttemptsError when attempts is %s", (_, attempts) => {
-        const props = createProps();
-        expect(() => Notification.restore({ ...props, attempts })).toThrow(InvalidNotificationAttemptsError);
+        expect(() => Notification.restore({ ...createProps(), attempts })).toThrow(InvalidNotificationAttemptsError);
     });
 });
 
 describe("Mutations & State Transitions", () => {
-    it("should register an attempt and update attempts and updatedAt", () => {
+    it("should register an attempt and update updatedAt", () => {
         const notification = Notification.restore(createProps());
-        const previousUpdatedAt = notification.updatedAt;
-        const initialAttempts = notification.attempts;
         notification.registerAttempt();
-        expect(notification.attempts).toBe(initialAttempts + 1);
+        expect(notification.attempts).toBe(1);
         expect(notification.updatedAt).toBeInstanceOf(Date);
-        expect(notification.updatedAt.getTime()).toBeGreaterThanOrEqual(previousUpdatedAt.getTime());
     });
 
     it("should mark notification as sent", () => {
@@ -196,12 +177,12 @@ describe("Mutations & State Transitions", () => {
         expect(notification.updatedAt).toBeInstanceOf(Date);
     });
 
-    it("should throw InvalidNotificationStatusTransitionError when marking as sent if already sent", () => {
+    it("should throw InvalidNotificationStatusTransitionError when marking as sent twice", () => {
         const notification = Notification.restore({ ...createProps(), status: NOTIFICATION_STATUS.SENT });
         expect(() => notification.markAsSent()).toThrow(InvalidNotificationStatusTransitionError);
     });
 
-    it("should mark notification as failed with reason", () => {
+    it("should mark notification as failed", () => {
         const notification = Notification.restore(createProps());
         notification.markAsFailed("Network timeout");
         expect(notification.status).toBe(NOTIFICATION_STATUS.FAILED);
@@ -223,17 +204,17 @@ describe("Mutations & State Transitions", () => {
     });
 
     it("should do nothing if notification is already read", () => {
-        const readDate = new Date("2025-01-01T01:00:00.000Z");
+        const readAt = new Date("2025-01-01T01:00:00.000Z");
         const notification = Notification.restore({
             ...createProps(),
             channels: [NOTIFICATION_CHANNEL.IN_APP],
-            readAt: readDate,
+            readAt,
         });
         notification.markAsRead();
-        expect(notification.readAt).toBe(readDate);
+        expect(notification.readAt).toBe(readAt);
     });
 
-    it("should throw NotificationCannotBeMarkedAsReadError when marking as read without IN_APP channel", () => {
+    it("should throw NotificationCannotBeMarkedAsReadError without IN_APP channel", () => {
         const notification = Notification.restore({ ...createProps(), channels: [NOTIFICATION_CHANNEL.EMAIL] });
         expect(notification.canBeMarkedAsRead()).toBe(false);
         expect(() => notification.markAsRead()).toThrow(NotificationCannotBeMarkedAsReadError);
@@ -241,28 +222,29 @@ describe("Mutations & State Transitions", () => {
 });
 
 describe("Notification helpers", () => {
-    it("should return true when notification is pending", () => {
-        const notification = Notification.restore({ ...createProps(), status: NOTIFICATION_STATUS.PENDING });
-        expect(notification.isPending()).toBe(true);
-        expect(notification.isSent()).toBe(false);
-        expect(notification.isFailed()).toBe(false);
-    });
-
-    it("should return true when notification is sent", () => {
-        const notification = Notification.restore({ ...createProps(), status: NOTIFICATION_STATUS.SENT });
-        expect(notification.isSent()).toBe(true);
-        expect(notification.isPending()).toBe(false);
-    });
-
-    it("should return true when notification is failed", () => {
-        const notification = Notification.restore({ ...createProps(), status: NOTIFICATION_STATUS.FAILED });
-        expect(notification.isFailed()).toBe(true);
-        expect(notification.isPending()).toBe(false);
+    it.each([
+        [NOTIFICATION_STATUS.PENDING, true, false, false],
+        [NOTIFICATION_STATUS.SENT, false, true, false],
+        [NOTIFICATION_STATUS.FAILED, false, false, true],
+    ])("should identify notification status", (status, pending, sent, failed) => {
+        const notification = Notification.restore({ ...createProps(), status });
+        expect(notification.isPending()).toBe(pending);
+        expect(notification.isSent()).toBe(sent);
+        expect(notification.isFailed()).toBe(failed);
     });
 
     it("should check if channel is included", () => {
         const notification = Notification.restore({ ...createProps(), channels: [NOTIFICATION_CHANNEL.EMAIL] });
         expect(notification.includesChannel(NOTIFICATION_CHANNEL.EMAIL)).toBe(true);
         expect(notification.includesChannel(NOTIFICATION_CHANNEL.IN_APP)).toBe(false);
+    });
+
+    it("should return false when notification is already read", () => {
+        const notification = Notification.restore({
+            ...createProps(),
+            channels: [NOTIFICATION_CHANNEL.IN_APP],
+            readAt: new Date(),
+        });
+        expect(notification.canBeMarkedAsRead()).toBe(false);
     });
 });

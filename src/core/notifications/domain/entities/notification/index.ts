@@ -26,7 +26,7 @@ export class Notification {
     private props: NotificationProps;
 
     private constructor(props: NotificationProps) {
-        this.ensureRecipientIdIsValid(props.recipientId);
+        this.ensureRecipientIsValid(props);
         this.ensureCodeIsValid(props.code);
         this.ensureChannelsAreValid(props.channels);
         this.ensureRecipientEmailMatchesChannels(props);
@@ -55,8 +55,8 @@ export class Notification {
         return new Notification(props);
     }
 
-    private ensureRecipientIdIsValid(recipientId: string): void {
-        if (!recipientId) {
+    private ensureRecipientIsValid(props: NotificationProps): void {
+        if (!props.recipientId && !props.recipientEmail) {
             throw new NotificationRecipientRequiredError();
         }
     }
@@ -169,7 +169,7 @@ export class Notification {
         return this.props.tenantId;
     }
 
-    public get recipientId(): string {
+    public get recipientId(): string | null {
         return this.props.recipientId;
     }
 

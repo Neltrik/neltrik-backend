@@ -19,7 +19,7 @@ export type NotificationPayload = Record<string, unknown>;
 export type NotificationProps = {
     id: string;
     tenantId: string | null;
-    recipientId: string;
+    recipientId: string | null;
     recipientEmail: string | null;
     code: string;
     channels: readonly NotificationChannel[];

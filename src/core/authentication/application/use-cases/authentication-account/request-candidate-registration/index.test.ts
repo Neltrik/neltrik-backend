@@ -63,7 +63,6 @@ describe("RequestCandidateRegistrationUseCase", () => {
             900,
         );
         expect(notificationApi.send).toHaveBeenCalledWith({
-            recipientId: "",
             recipientEmail: input.email,
             code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
             channels: [NOTIFICATION_CHANNEL.EMAIL],

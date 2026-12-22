@@ -14,15 +14,16 @@ export class NotificationApiImpl extends NotificationApi {
     }
 
     public async send(input: SendNotificationDto): Promise<string | null> {
-        const id = await this.sendNotificationOhsUseCase.execute({
-            tenantId: input.tenantId,
-            recipientId: input.recipientId,
-            recipientEmail: input.recipientEmail,
+        const ohsInput: SendNotificationDto = {
             code: input.code,
             channels: input.channels,
             payload: input.payload,
             locale: input.locale,
-        });
+            ...(input.tenantId !== undefined && { tenantId: input.tenantId }),
+            ...(input.recipientId !== undefined && { recipientId: input.recipientId }),
+            ...(input.recipientEmail !== undefined && { recipientEmail: input.recipientEmail }),
+        };
+        const id = await this.sendNotificationOhsUseCase.execute(ohsInput);
         return id;
     }
 

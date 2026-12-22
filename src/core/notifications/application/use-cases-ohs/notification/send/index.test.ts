@@ -53,8 +53,8 @@ describe("SendNotificationOhsUseCase", () => {
             idGenerator,
             jobScheduler,
             notificationRepository,
-            resolveNotificationTemplateUseCase,
             resolveNotificationPreferenceUseCase,
+            resolveNotificationTemplateUseCase,
         );
         return {
             useCase,
@@ -97,6 +97,19 @@ describe("SendNotificationOhsUseCase", () => {
             { notificationId: "notification-id" },
             { attempts: 3, backoff: { type: "exponential", delayMs: 5000 }, removeOnComplete: 100, removeOnFail: 1000 },
         );
+    });
+
+    it("should throw an error when neither recipientId nor recipientEmail is provided", async () => {
+        const { useCase, tenantApi, generateMock, createMock, enqueueMock } = makeSut();
+        await expect(
+            useCase.execute(
+                makeInput({ recipientId: null as unknown as string, recipientEmail: null as unknown as string }),
+            ),
+        ).rejects.toThrow("At least one of recipientId or recipientEmail must be provided");
+        expect(tenantApi.validate).not.toHaveBeenCalled();
+        expect(generateMock).not.toHaveBeenCalled();
+        expect(createMock).not.toHaveBeenCalled();
+        expect(enqueueMock).not.toHaveBeenCalled();
     });
 
     it("should skip tenant validation and preferences when tenantId is not provided", async () => {
@@ -181,6 +194,13 @@ describe("SendNotificationOhsUseCase", () => {
         expect(resolvePreferenceMock).not.toHaveBeenCalled();
     });
 
+    it("should skip preferences when recipientId is not provided", async () => {
+        const { useCase, resolvePreferenceMock, createMock } = makeSut();
+        await useCase.execute(makeInput({ code: "WELCOME", recipientId: null as unknown as string }));
+        expect(resolvePreferenceMock).not.toHaveBeenCalled();
+        expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ recipientId: null }));
+    });
+
     it.each([
         ["tenant validation", "Tenant validation failed", "tenant"],
         ["preference resolution", "Preference resolution failed", "preference"],
@@ -223,5 +243,15 @@ describe("SendNotificationOhsUseCase", () => {
         });
         await useCase.execute(makeInput());
         expect(order).toEqual(["create", "enqueue"]);
+    });
+
+    it("should create the notification with recipientEmail as null when it is not provided", async () => {
+        const { useCase, createMock } = makeSut();
+        await useCase.execute(
+            makeInput({ recipientEmail: null as unknown as string, channels: [NOTIFICATION_CHANNEL.IN_APP] }),
+        );
+        expect(createMock).toHaveBeenCalledWith(
+            expect.objectContaining({ recipientEmail: null, channels: [NOTIFICATION_CHANNEL.IN_APP] }),
+        );
     });
 });

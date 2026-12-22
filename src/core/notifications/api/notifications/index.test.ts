@@ -22,13 +22,13 @@ describe("NotificationApiImpl", () => {
         locale: LOCALES.ES_CO,
     });
     const makeExpectedInput = (input: SendNotificationDto) => ({
-        tenantId: input.tenantId,
-        recipientId: input.recipientId,
-        recipientEmail: input.recipientEmail,
         code: input.code,
         channels: input.channels,
         payload: input.payload,
         locale: input.locale,
+        ...(input.tenantId !== undefined && { tenantId: input.tenantId }),
+        ...(input.recipientId !== undefined && { recipientId: input.recipientId }),
+        ...(input.recipientEmail !== undefined && { recipientEmail: input.recipientEmail }),
     });
 
     describe("send", () => {
@@ -41,9 +41,14 @@ describe("NotificationApiImpl", () => {
             expect(sendNotificationOhsUseCase.execute).toHaveBeenCalledWith(makeExpectedInput(input));
         });
 
-        it("should send the notification when recipient email is null", async () => {
+        it("should send the notification without optional properties", async () => {
             const { notificationApi, sendNotificationOhsUseCase } = makeSut();
-            const input = { ...makeInput(), recipientEmail: null };
+            const input: SendNotificationDto = {
+                code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
+                channels: [NOTIFICATION_CHANNEL.EMAIL] as SendNotificationDto["channels"],
+                payload: { name: "John Doe" },
+                locale: LOCALES.ES_CO,
+            };
             sendNotificationOhsUseCase.execute.mockResolvedValue("notification-id");
             await expect(notificationApi.send(input)).resolves.toBe("notification-id");
             expect(sendNotificationOhsUseCase.execute).toHaveBeenCalledWith(makeExpectedInput(input));

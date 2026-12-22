@@ -7,7 +7,8 @@ import { NotificationsModule } from "@/core/notifications/notifications.module";
 import { TenantModule } from "@/core/tenant/tenant.module";
 import { DomainStatusRegistry } from "@/shared/http";
 
-import { UserApi } from "./api";
+import { CandidateApi, UserApi } from "./api";
+import { CandidateApiImpl } from "./api/candidate/impl";
 import { UserApiImpl } from "./api/organization-users/impl";
 import {
     GetCandidateUseCase,
@@ -18,6 +19,7 @@ import {
     UpdateCandidateUseCase,
 } from "./application/use-cases";
 import {
+    CheckCandidateEmailAvailabilityOhsUseCase,
     CreateCandidateOhsUseCase,
     DeleteOrganizationUserOhsUseCase,
     GetOrganizationUserByIdOhsUseCase,
@@ -38,6 +40,7 @@ import { CandidateController, OrganizationUserController } from "./presentation/
         SoftDeleteCandidateUseCase,
         SuspendOrganizationUserUseCase,
         UpdateCandidateUseCase,
+        CheckCandidateEmailAvailabilityOhsUseCase,
         CreateCandidateOhsUseCase,
         DeleteOrganizationUserOhsUseCase,
         GetOrganizationUserByIdOhsUseCase,
@@ -46,6 +49,10 @@ import { CandidateController, OrganizationUserController } from "./presentation/
         {
             provide: UserApi,
             useClass: UserApiImpl,
+        },
+        {
+            provide: CandidateApi,
+            useClass: CandidateApiImpl,
         },
         {
             provide: CandidateRepository,

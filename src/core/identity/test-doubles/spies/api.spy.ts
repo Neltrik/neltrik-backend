@@ -19,5 +19,3 @@ export class NotificationApiSpy extends NotificationApi {
     public send = jest.fn<Promise<string | null>, [SendNotificationDto]>();
     public countEmails = jest.fn<Promise<number>, [void]>();
 }
-
-// JobSchedulerSpy,

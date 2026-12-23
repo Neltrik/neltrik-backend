@@ -5,7 +5,6 @@ export interface PendingRegistrationData {
     lastName: string;
     phone?: string;
     verificationCode: string;
-    provider: string;
 }
 
 export interface VerifyRegistrationSagaResult {

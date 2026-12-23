@@ -17,3 +17,16 @@ export const getAccountQuerySchema = xor(
         email: z.email("Invalid email format").optional(),
     }),
 );
+
+export const requestCandidateRegistrationSchema = z.object({
+    email: z.email("Invalid email format"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    firstName: z.string().min(1, "First name is required"),
+    lastName: z.string().min(1, "Last name is required"),
+    phone: z.string().optional(),
+});
+
+export const verifyCandidateRegistrationSchema = z.object({
+    email: z.email("Invalid email format"),
+    verificationCode: z.string().length(6, "Verification code must be exactly 6 characters"),
+});

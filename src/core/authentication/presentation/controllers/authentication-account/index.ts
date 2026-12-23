@@ -1,8 +1,11 @@
 import { Body, Controller, Get, HttpStatus, Post, Query } from "@nestjs/common";
 import {
     ApiBadRequestResponse,
+    ApiConflictResponse,
     ApiCreatedResponse,
+    ApiGoneResponse,
     ApiInternalServerErrorResponse,
+    ApiNoContentResponse,
     ApiNotFoundResponse,
     ApiOkResponse,
     ApiOperation,
@@ -20,6 +23,8 @@ import {
     GetAccountByEmailUseCase,
     GetAccountByUserIdUseCase,
     RegisterOrganizationUserUseCase,
+    RequestCandidateRegistrationUseCase,
+    VerifyCandidateRegistrationUseCase,
 } from "../../../application/use-cases";
 import { type AuthenticationAccount } from "../../../domain/entities";
 import {
@@ -27,9 +32,16 @@ import {
     GetAccountResponseDto,
     RegisterAccountRequestDto,
     RegisterAccountResultDto,
+    RequestCandidateRegistrationDto,
+    VerifyCandidateRegistrationDto,
 } from "../../dto";
 import { ACCOUNT_MESSAGES } from "../../messages";
-import { getAccountQuerySchema, registerAccountSchema } from "../../schemas";
+import {
+    getAccountQuerySchema,
+    registerAccountSchema,
+    requestCandidateRegistrationSchema,
+    verifyCandidateRegistrationSchema,
+} from "../../schemas";
 
 @ApiTags("Accounts")
 @Controller("auth/accounts")
@@ -38,6 +50,8 @@ export class AccountController {
         private readonly getAccountByEmailUseCase: GetAccountByEmailUseCase,
         private readonly getAccountByUserIdUseCase: GetAccountByUserIdUseCase,
         private readonly registerOrganizationUserUseCase: RegisterOrganizationUserUseCase,
+        private readonly requestCandidateRegistrationUseCase: RequestCandidateRegistrationUseCase,
+        private readonly verifyCandidateRegistrationUseCase: VerifyCandidateRegistrationUseCase,
     ) {}
 
     @ApiOperation({
@@ -130,5 +144,84 @@ export class AccountController {
             createdAt: account.createdAt,
             updatedAt: account.updatedAt,
         };
+    }
+
+    @ApiOperation({
+        summary: "Request candidate registration",
+        description:
+            "Initiates the candidate registration process by validating email availability, storing pending data in Redis with a 15-minute TTL, and sending a verification code to the candidate's email.",
+    })
+    @ApiNoContentResponse({
+        description: "Registration initiated successfully. Verification code sent to email.",
+    })
+    @ApiBadRequestResponse({
+        description: "Validation failed.",
+    })
+    @ApiConflictResponse({
+        description: "Email already in use.",
+    })
+    @ApiInternalServerErrorResponse({
+        description: "Internal server error.",
+    })
+    @Response({
+        code: RESPONSE_CODES.RESOURCE_CREATED,
+        message: ACCOUNT_MESSAGES.CREATED,
+    })
+    @Throttle({ default: { limit: 5, ttl: 3600000 } })
+    @Public()
+    @SkipEmailVerification()
+    @SkipUserState()
+    @SkipTenantState()
+    @PublicPermission()
+    @Post("registration")
+    public async requestCandidateRegistration(
+        @Body(new ZodValidationPipe(requestCandidateRegistrationSchema))
+        body: RequestCandidateRegistrationDto,
+    ): Promise<void> {
+        await this.requestCandidateRegistrationUseCase.execute({
+            email: body.email,
+            password: body.password,
+            firstName: body.firstName,
+            lastName: body.lastName,
+            ...(body.phone !== undefined && { phone: body.phone }),
+        });
+    }
+
+    @ApiOperation({
+        summary: "Verify candidate registration",
+        description:
+            "Verifies the registration code and completes the candidate registration by creating the candidate and authentication account.",
+    })
+    @ApiNoContentResponse({
+        description: "Candidate registered and verified successfully.",
+    })
+    @ApiBadRequestResponse({
+        description: "Validation failed.",
+    })
+    @ApiGoneResponse({
+        description: "Verification code expired.",
+    })
+    @ApiInternalServerErrorResponse({
+        description: "Internal server error.",
+    })
+    @Response({
+        code: RESPONSE_CODES.RESOURCE_CREATED,
+        message: ACCOUNT_MESSAGES.CREATED,
+    })
+    @Throttle({ default: { limit: 10, ttl: 3600000 } })
+    @Public()
+    @SkipEmailVerification()
+    @SkipUserState()
+    @SkipTenantState()
+    @PublicPermission()
+    @Post("registration/verification")
+    public async verifyCandidateRegistration(
+        @Body(new ZodValidationPipe(verifyCandidateRegistrationSchema))
+        body: VerifyCandidateRegistrationDto,
+    ): Promise<void> {
+        await this.verifyCandidateRegistrationUseCase.execute({
+            email: body.email,
+            verificationCode: body.verificationCode,
+        });
     }
 }

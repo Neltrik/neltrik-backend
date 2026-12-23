@@ -22,6 +22,7 @@ import {
     LogoutUseCase,
     RefreshTokenUseCase,
     RegisterOrganizationUserUseCase,
+    RequestCandidateRegistrationUseCase,
     RequestEmailVerificationUseCase,
     RequestPasswordResetUseCase,
     ResetPasswordUseCase,
@@ -29,6 +30,7 @@ import {
     RevokeSessionUseCase,
     ValidateEmailVerificationUseCase,
     ValidateSessionUseCase,
+    VerifyCandidateRegistrationUseCase,
 } from "./application/use-cases";
 import { RevokeAllSessionsOhsUseCase } from "./application/use-cases-ohs";
 import { DOMAIN_ERROR_CODES } from "./domain/errors";
@@ -82,6 +84,7 @@ import {
         LogoutUseCase,
         RefreshTokenUseCase,
         RegisterOrganizationUserUseCase,
+        RequestCandidateRegistrationUseCase,
         RequestEmailVerificationUseCase,
         RequestPasswordResetUseCase,
         ResetPasswordUseCase,
@@ -89,6 +92,7 @@ import {
         RevokeSessionUseCase,
         ValidateEmailVerificationUseCase,
         ValidateSessionUseCase,
+        VerifyCandidateRegistrationUseCase,
         RevokeAllSessionsOhsUseCase,
         EmailPasswordProviderStrategy,
         {

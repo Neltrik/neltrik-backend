@@ -17,6 +17,7 @@ const makeInput = (): RequestCandidateRegistrationInput => ({
     firstName: "John",
     lastName: "Doe",
     phone: "+573001234567",
+    provider: "LOCAL",
 });
 
 describe("RequestCandidateRegistrationUseCase", () => {
@@ -50,6 +51,7 @@ describe("RequestCandidateRegistrationUseCase", () => {
         expect(passwordHasher.hash).toHaveBeenCalledTimes(1);
         expect(passwordHasher.hash).toHaveBeenCalledWith(input.password);
         expect(codeGenerator.generate).toHaveBeenCalledTimes(1);
+        expect(keyValueStorage.set).toHaveBeenCalledTimes(1);
         expect(keyValueStorage.set).toHaveBeenCalledWith(
             RedisKeys.pendingRegistration(input.email),
             JSON.stringify({
@@ -59,14 +61,17 @@ describe("RequestCandidateRegistrationUseCase", () => {
                 lastName: input.lastName,
                 phone: input.phone,
                 verificationCode: "123456",
+                provider: input.provider,
             }),
             900,
         );
+
+        expect(notificationApi.send).toHaveBeenCalledTimes(1);
         expect(notificationApi.send).toHaveBeenCalledWith({
             recipientEmail: input.email,
             code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
             channels: [NOTIFICATION_CHANNEL.EMAIL],
-            payload: { firstName: input.firstName, verificationCode: "123456" },
+            payload: { firstName: input.firstName, lastName: input.lastName, verificationCode: "123456" },
             locale: LOCALES.ES_CO,
         });
     });
@@ -85,6 +90,7 @@ describe("RequestCandidateRegistrationUseCase", () => {
                 lastName: input.lastName,
                 phone: null,
                 verificationCode: "123456",
+                provider: input.provider,
             }),
             900,
         );
@@ -101,11 +107,36 @@ describe("RequestCandidateRegistrationUseCase", () => {
         );
     });
 
+    it("should hash the password before generating the verification code", async () => {
+        const { useCase, passwordHasher, codeGenerator } = makeSut();
+        await useCase.execute(makeInput());
+        expect(passwordHasher.hash.mock.invocationCallOrder[0]!).toBeLessThan(
+            codeGenerator.generate.mock.invocationCallOrder[0]!,
+        );
+    });
+
+    it("should generate verification code before storing pending registration", async () => {
+        const { useCase, codeGenerator, keyValueStorage } = makeSut();
+        await useCase.execute(makeInput());
+        expect(codeGenerator.generate.mock.invocationCallOrder[0]!).toBeLessThan(
+            keyValueStorage.set.mock.invocationCallOrder[0]!,
+        );
+    });
+
+    it("should store pending registration before sending notification", async () => {
+        const { useCase, keyValueStorage, notificationApi } = makeSut();
+        await useCase.execute(makeInput());
+        expect(keyValueStorage.set.mock.invocationCallOrder[0]!).toBeLessThan(
+            notificationApi.send.mock.invocationCallOrder[0]!,
+        );
+    });
+
     it("should propagate email availability validation errors", async () => {
-        const { useCase, candidateApi, passwordHasher, keyValueStorage, notificationApi } = makeSut();
+        const { useCase, candidateApi, passwordHasher, codeGenerator, keyValueStorage, notificationApi } = makeSut();
         candidateApi.validateEmailAvailability.mockRejectedValue(new Error("Email already exists"));
         await expect(useCase.execute(makeInput())).rejects.toThrow("Email already exists");
         expect(passwordHasher.hash).not.toHaveBeenCalled();
+        expect(codeGenerator.generate).not.toHaveBeenCalled();
         expect(keyValueStorage.set).not.toHaveBeenCalled();
         expect(notificationApi.send).not.toHaveBeenCalled();
     });

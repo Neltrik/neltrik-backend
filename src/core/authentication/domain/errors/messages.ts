@@ -27,6 +27,7 @@ export const ERROR_MESSAGES = {
     PASSWORD_RESET_ALREADY_USED: "The password reset has already been used.",
     PASSWORD_RESET_EXPIRED: "The password reset has expired.",
     PASSWORD_RESET_NOT_FOUND: "The password reset was not found.",
+    INVALID_VERIFICATION_CODE: "The verification code is invalid.",
 } as const;
 
 export const DOMAIN_ERROR_CODES = {
@@ -58,4 +59,5 @@ export const DOMAIN_ERROR_CODES = {
     PASSWORD_RESET_ALREADY_USED: "PASSWORD_RESET_ALREADY_USED",
     PASSWORD_RESET_EXPIRED: "PASSWORD_RESET_EXPIRED",
     PASSWORD_RESET_NOT_FOUND: "PASSWORD_RESET_NOT_FOUND",
+    INVALID_VERIFICATION_CODE: "INVALID_VERIFICATION_CODE",
 } as const;

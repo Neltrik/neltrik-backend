@@ -4,4 +4,5 @@ export interface RequestCandidateRegistrationInput {
     firstName: string;
     lastName: string;
     phone?: string;
+    provider: string;
 }

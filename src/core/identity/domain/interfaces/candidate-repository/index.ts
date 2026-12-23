@@ -7,4 +7,5 @@ export abstract class CandidateRepository {
     abstract get(id: string): Promise<Candidate | null>;
     abstract getByEmail(email: Email): Promise<Candidate | null>;
     abstract softDelete(candidateId: string): Promise<void>;
+    abstract delete(userId: string): Promise<void>;
 }

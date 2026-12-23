@@ -6,4 +6,5 @@ export * from "./empty-email";
 export * from "./empty-provider";
 export * from "./empty-user";
 export * from "./invalid-credentials";
+export * from "./invalid-verification-code";
 export * from "./unsupported-provider";

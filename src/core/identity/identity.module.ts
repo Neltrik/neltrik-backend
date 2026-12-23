@@ -21,6 +21,7 @@ import {
 import {
     CheckCandidateEmailAvailabilityOhsUseCase,
     CreateCandidateOhsUseCase,
+    DeleteCandidateOhsUseCase,
     DeleteOrganizationUserOhsUseCase,
     GetOrganizationUserByIdOhsUseCase,
     ListOrganizationUserOhsUseCase,
@@ -42,6 +43,7 @@ import { CandidateController, OrganizationUserController } from "./presentation/
         UpdateCandidateUseCase,
         CheckCandidateEmailAvailabilityOhsUseCase,
         CreateCandidateOhsUseCase,
+        DeleteCandidateOhsUseCase,
         DeleteOrganizationUserOhsUseCase,
         GetOrganizationUserByIdOhsUseCase,
         ListOrganizationUserOhsUseCase,

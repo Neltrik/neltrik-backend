@@ -77,5 +77,6 @@ import { CandidateController, OrganizationUserController } from "./presentation/
 export class IdentityModule implements OnModuleInit {
     public onModuleInit(): void {
         DomainStatusRegistry.register(DOMAIN_ERROR_CODES.USER_NOT_FOUND, HttpStatus.NOT_FOUND);
+        DomainStatusRegistry.register(DOMAIN_ERROR_CODES.EMAIL_ALREADY_EXISTS, HttpStatus.CONFLICT);
     }
 }

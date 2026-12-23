@@ -1,5 +1,6 @@
 import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES } from "@/core/notifications/api";
 import { RedisKeys } from "@/shared/redis";
+import { Phone } from "@/shared/value-objects";
 
 import {
     CandidateApiSpy,
@@ -63,18 +64,17 @@ describe("RequestCandidateRegistrationUseCase", () => {
             }),
             900,
         );
-
         expect(notificationApi.send).toHaveBeenCalledTimes(1);
         expect(notificationApi.send).toHaveBeenCalledWith({
             recipientEmail: input.email,
-            code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
+            code: NOTIFICATION_CODES.EMAIL_VERIFICATION_CANDIDATE,
             channels: [NOTIFICATION_CHANNEL.EMAIL],
             payload: { firstName: input.firstName, lastName: input.lastName, verificationCode: "123456" },
             locale: LOCALES.ES_CO,
         });
     });
 
-    it("should register without phone number", async () => {
+    it("should request candidate registration without phone number", async () => {
         const { useCase, keyValueStorage, notificationApi } = makeSut();
         const input = makeInput();
         delete input.phone;
@@ -94,11 +94,51 @@ describe("RequestCandidateRegistrationUseCase", () => {
         expect(notificationApi.send).toHaveBeenCalledTimes(1);
     });
 
+    it("should validate phone number when provided", async () => {
+        const { useCase } = makeSut();
+        const input = makeInput();
+        const phoneCreateSpy = jest.spyOn(Phone, "create");
+        await useCase.execute(input);
+        expect(phoneCreateSpy).toHaveBeenCalledTimes(1);
+        expect(phoneCreateSpy).toHaveBeenCalledWith(input.phone);
+        phoneCreateSpy.mockRestore();
+    });
+
+    it("should not validate phone number when it is not provided", async () => {
+        const { useCase } = makeSut();
+        const input = makeInput();
+        delete input.phone;
+        const phoneCreateSpy = jest.spyOn(Phone, "create");
+        await useCase.execute(input);
+        expect(phoneCreateSpy).not.toHaveBeenCalled();
+        phoneCreateSpy.mockRestore();
+    });
+
+    it("should validate email availability before validating phone number", async () => {
+        const { useCase, candidateApi } = makeSut();
+        const input = makeInput();
+        const phoneCreateSpy = jest.spyOn(Phone, "create");
+        await useCase.execute(input);
+        expect(candidateApi.validateEmailAvailability.mock.invocationCallOrder[0]!).toBeLessThan(
+            phoneCreateSpy.mock.invocationCallOrder[0]!,
+        );
+        phoneCreateSpy.mockRestore();
+    });
+
+    it("should validate phone number before hashing the password", async () => {
+        const { useCase, passwordHasher } = makeSut();
+        const input = makeInput();
+        const phoneCreateSpy = jest.spyOn(Phone, "create");
+        await useCase.execute(input);
+        expect(phoneCreateSpy.mock.invocationCallOrder[0]!).toBeLessThan(
+            passwordHasher.hash.mock.invocationCallOrder[0]!,
+        );
+        phoneCreateSpy.mockRestore();
+    });
+
     it("should validate email availability before hashing the password", async () => {
         const { useCase, candidateApi, passwordHasher } = makeSut();
         await useCase.execute(makeInput());
-        expect(candidateApi.validateEmailAvailability).toHaveBeenCalledTimes(1);
-        expect(passwordHasher.hash).toHaveBeenCalledTimes(1);
         expect(candidateApi.validateEmailAvailability.mock.invocationCallOrder[0]!).toBeLessThan(
             passwordHasher.hash.mock.invocationCallOrder[0]!,
         );
@@ -136,6 +176,20 @@ describe("RequestCandidateRegistrationUseCase", () => {
         expect(codeGenerator.generate).not.toHaveBeenCalled();
         expect(keyValueStorage.set).not.toHaveBeenCalled();
         expect(notificationApi.send).not.toHaveBeenCalled();
+    });
+
+    it("should propagate invalid phone number errors", async () => {
+        const { useCase, passwordHasher, codeGenerator, keyValueStorage, notificationApi } = makeSut();
+        const input = makeInput();
+        const phoneCreateSpy = jest.spyOn(Phone, "create").mockImplementation(() => {
+            throw new Error("Invalid phone number");
+        });
+        await expect(useCase.execute(input)).rejects.toThrow("Invalid phone number");
+        expect(passwordHasher.hash).not.toHaveBeenCalled();
+        expect(codeGenerator.generate).not.toHaveBeenCalled();
+        expect(keyValueStorage.set).not.toHaveBeenCalled();
+        expect(notificationApi.send).not.toHaveBeenCalled();
+        phoneCreateSpy.mockRestore();
     });
 
     it("should propagate password hashing errors", async () => {

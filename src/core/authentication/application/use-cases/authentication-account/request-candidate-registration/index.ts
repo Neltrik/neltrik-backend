@@ -28,7 +28,6 @@ export class RequestCandidateRegistrationUseCase {
             lastName: input.lastName,
             phone: input.phone ?? null,
             verificationCode,
-            provider: input.provider,
         };
         const key = RedisKeys.pendingRegistration(input.email);
         await this.keyValueStorage.set(key, JSON.stringify(pendingData), 900);

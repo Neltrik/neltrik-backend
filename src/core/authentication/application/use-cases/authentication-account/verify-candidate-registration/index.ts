@@ -61,7 +61,7 @@ export class VerifyCandidateRegistrationUseCase {
                 const account = AuthenticationAccount.create({
                     id: this.idGenerator.generate(),
                     userId: context.candidateId!,
-                    provider: pendingData.provider,
+                    provider: "email-password",
                     email: pendingData.email,
                     passwordHash: pendingData.passwordHash ? PasswordHash.create(pendingData.passwordHash) : null,
                     createdAt: now,

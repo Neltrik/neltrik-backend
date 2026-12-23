@@ -24,7 +24,6 @@ const makePendingData = (): PendingRegistrationData => ({
     lastName: "Doe",
     phone: "+573001234567",
     verificationCode: "123456",
-    provider: "email-password",
 });
 
 describe("VerifyCandidateRegistrationUseCase", () => {

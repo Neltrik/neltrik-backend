@@ -17,7 +17,6 @@ const makeInput = (): RequestCandidateRegistrationInput => ({
     firstName: "John",
     lastName: "Doe",
     phone: "+573001234567",
-    provider: "LOCAL",
 });
 
 describe("RequestCandidateRegistrationUseCase", () => {
@@ -61,7 +60,6 @@ describe("RequestCandidateRegistrationUseCase", () => {
                 lastName: input.lastName,
                 phone: input.phone,
                 verificationCode: "123456",
-                provider: input.provider,
             }),
             900,
         );
@@ -90,7 +88,6 @@ describe("RequestCandidateRegistrationUseCase", () => {
                 lastName: input.lastName,
                 phone: null,
                 verificationCode: "123456",
-                provider: input.provider,
             }),
             900,
         );

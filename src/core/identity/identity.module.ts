@@ -72,7 +72,7 @@ import { CandidateController, OrganizationUserController } from "./presentation/
         NotificationsModule,
         forwardRef(() => TenantModule),
     ],
-    exports: [UserApi],
+    exports: [UserApi, CandidateApi],
 })
 export class IdentityModule implements OnModuleInit {
     public onModuleInit(): void {

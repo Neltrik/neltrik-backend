@@ -28,6 +28,7 @@ export class RequestCandidateRegistrationUseCase {
             lastName: input.lastName,
             phone: input.phone ?? null,
             verificationCode,
+            provider: input.provider,
         };
         const key = RedisKeys.pendingRegistration(input.email);
         await this.keyValueStorage.set(key, JSON.stringify(pendingData), 900);
@@ -35,10 +36,7 @@ export class RequestCandidateRegistrationUseCase {
             recipientEmail: input.email,
             code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
             channels: [NOTIFICATION_CHANNEL.EMAIL],
-            payload: {
-                firstName: input.firstName,
-                verificationCode,
-            },
+            payload: { firstName: input.firstName, lastName: input.lastName, verificationCode },
             locale: LOCALES.ES_CO,
         });
     }

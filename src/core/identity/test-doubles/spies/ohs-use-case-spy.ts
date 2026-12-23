@@ -1,5 +1,7 @@
 import {
     CheckCandidateEmailAvailabilityOhsUseCase,
+    CreateCandidateOhsUseCase,
+    DeleteCandidateOhsUseCase,
     DeleteOrganizationUserOhsUseCase,
     GetOrganizationUserByIdOhsUseCase,
     ListOrganizationUserOhsUseCase,
@@ -39,6 +41,22 @@ export class ListOrganizationUserOhsUseCaseSpy extends ListOrganizationUserOhsUs
 }
 
 export class CheckCandidateEmailAvailabilityOhsUseCaseSpy extends CheckCandidateEmailAvailabilityOhsUseCase {
+    public override execute = jest.fn();
+
+    constructor() {
+        super({} as never);
+    }
+}
+
+export class CreateCandidateOhsUseCaseSpy extends CreateCandidateOhsUseCase {
+    public override execute = jest.fn();
+
+    constructor() {
+        super({} as never, {} as never);
+    }
+}
+
+export class DeleteCandidateOhsUseCaseSpy extends DeleteCandidateOhsUseCase {
     public override execute = jest.fn();
 
     constructor() {

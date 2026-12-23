@@ -15,6 +15,8 @@ import type {
 import { MembershipApi } from "@/core/company/api";
 import {
     CandidateApi,
+    type CreateCandidateRequestDto,
+    type DeleteCandidateResultDto,
     type DeleteUserResultDto,
     type GetUserRequestDto,
     type RegisterUserRequestDto,
@@ -34,6 +36,8 @@ export class InvitationApiSpy {
 }
 
 export class CandidateApiSpy extends CandidateApi {
+    public create = jest.fn<Promise<RegisterUserResultDto>, [CreateCandidateRequestDto]>();
+    public delete = jest.fn<Promise<DeleteCandidateResultDto>, [string]>();
     public validateEmailAvailability = jest.fn<Promise<void>, [string]>();
 }
 

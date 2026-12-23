@@ -56,4 +56,8 @@ export class PrismaCandidateRepository extends CandidateRepository {
             data: { deletedAt: new Date() },
         });
     }
+
+    public async delete(id: string): Promise<void> {
+        await this.prisma.tenantClient.candidate.delete({ where: { id } });
+    }
 }

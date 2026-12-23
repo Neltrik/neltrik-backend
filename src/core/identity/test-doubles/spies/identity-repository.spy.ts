@@ -17,4 +17,5 @@ export class CandidateRepositorySpy extends CandidateRepository {
     public get = jest.fn<Promise<Candidate | null>, [string]>();
     public getByEmail = jest.fn<Promise<Candidate | null>, [Email]>();
     public softDelete = jest.fn<Promise<void>, [string]>();
+    public delete = jest.fn<Promise<void>, [string]>();
 }

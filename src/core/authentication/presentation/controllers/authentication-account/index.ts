@@ -5,7 +5,6 @@ import {
     ApiCreatedResponse,
     ApiGoneResponse,
     ApiInternalServerErrorResponse,
-    ApiNoContentResponse,
     ApiNotFoundResponse,
     ApiOkResponse,
     ApiOperation,
@@ -44,7 +43,7 @@ import {
 } from "../../schemas";
 
 @ApiTags("Accounts")
-@Controller("auth/accounts")
+@Controller("auth")
 export class AccountController {
     constructor(
         private readonly getAccountByEmailUseCase: GetAccountByEmailUseCase,
@@ -83,7 +82,7 @@ export class AccountController {
     @SkipUserState()
     @SkipTenantState()
     @PublicPermission()
-    @Post()
+    @Post("accounts")
     public async register(
         @Body(new ZodValidationPipe(registerAccountSchema))
         body: RegisterAccountRequestDto,
@@ -124,7 +123,7 @@ export class AccountController {
         message: ACCOUNT_MESSAGES.RETRIEVED,
     })
     @Permissions("ACCOUNT_VIEW")
-    @Get()
+    @Get("accounts")
     public async getAccount(
         @Query(new ZodValidationPipe(getAccountQuerySchema))
         query: GetAccountQueryDto,
@@ -151,7 +150,10 @@ export class AccountController {
         description:
             "Initiates the candidate registration process by validating email availability, storing pending data in Redis with a 15-minute TTL, and sending a verification code to the candidate's email.",
     })
-    @ApiNoContentResponse({
+    @ApiContract(RegisterAccountResultDto, {
+        status: HttpStatus.CREATED,
+    })
+    @ApiCreatedResponse({
         description: "Registration initiated successfully. Verification code sent to email.",
     })
     @ApiBadRequestResponse({
@@ -173,7 +175,7 @@ export class AccountController {
     @SkipUserState()
     @SkipTenantState()
     @PublicPermission()
-    @Post("registration")
+    @Post("candidates")
     public async requestCandidateRegistration(
         @Body(new ZodValidationPipe(requestCandidateRegistrationSchema))
         body: RequestCandidateRegistrationDto,
@@ -192,7 +194,10 @@ export class AccountController {
         description:
             "Verifies the registration code and completes the candidate registration by creating the candidate and authentication account.",
     })
-    @ApiNoContentResponse({
+    @ApiContract(RegisterAccountResultDto, {
+        status: HttpStatus.CREATED,
+    })
+    @ApiCreatedResponse({
         description: "Candidate registered and verified successfully.",
     })
     @ApiBadRequestResponse({
@@ -214,7 +219,7 @@ export class AccountController {
     @SkipUserState()
     @SkipTenantState()
     @PublicPermission()
-    @Post("registration/verification")
+    @Post("candidates/verify")
     public async verifyCandidateRegistration(
         @Body(new ZodValidationPipe(verifyCandidateRegistrationSchema))
         body: VerifyCandidateRegistrationDto,

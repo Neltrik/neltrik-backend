@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { CandidateApi } from "@/core/identity/api";
 import { LOCALES, NOTIFICATION_CHANNEL, NOTIFICATION_CODES, NotificationApi } from "@/core/notifications/api";
 import { KeyValueStorageProvider, RedisKeys } from "@/shared/redis";
+import { Phone } from "@/shared/value-objects";
 
 import { PasswordHasherProvider, SecureCodeGeneratorProvider } from "../../../../domain/interfaces";
 import { type RequestCandidateRegistrationInput } from "./input";
@@ -19,6 +20,9 @@ export class RequestCandidateRegistrationUseCase {
 
     public async execute(input: RequestCandidateRegistrationInput): Promise<void> {
         await this.candidateApi.validateEmailAvailability(input.email);
+        if (input.phone) {
+            Phone.create(input.phone);
+        }
         const passwordHash = await this.passwordHasher.hash(input.password);
         const verificationCode = this.codeGenerator.generate();
         const pendingData = {
@@ -33,7 +37,7 @@ export class RequestCandidateRegistrationUseCase {
         await this.keyValueStorage.set(key, JSON.stringify(pendingData), 900);
         await this.notificationApi.send({
             recipientEmail: input.email,
-            code: NOTIFICATION_CODES.EMAIL_VERIFICATION,
+            code: NOTIFICATION_CODES.EMAIL_VERIFICATION_CANDIDATE,
             channels: [NOTIFICATION_CHANNEL.EMAIL],
             payload: { firstName: input.firstName, lastName: input.lastName, verificationCode },
             locale: LOCALES.ES_CO,

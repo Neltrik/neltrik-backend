@@ -30,6 +30,7 @@
         "prisma:validate": "prisma validate",
         "module:create": "tsx scripts/create-module.ts",
         "module:update": "tsx scripts/update-module.ts",
+        "module:graph": "tsx scripts/generate-module-graph.ts",
         "prepare": "husky"
     },
     "dependencies": {
@@ -84,6 +85,7 @@
         "@types/nodemailer": "^8.0.1",
         "@types/sanitize-html": "^2.16.1",
         "@types/supertest": "^7.0.0",
+        "cytoscape": "^3.35.1",
         "eslint": "^9.18.0",
         "eslint-config-prettier": "^10.0.1",
         "eslint-plugin-prettier": "^5.2.2",

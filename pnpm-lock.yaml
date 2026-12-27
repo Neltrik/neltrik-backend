@@ -154,6 +154,9 @@ devDependencies:
   '@types/supertest':
     specifier: ^7.0.0
     version: 7.2.0
+  cytoscape:
+    specifier: ^3.35.1
+    version: 3.35.1
   eslint:
     specifier: ^9.18.0
     version: 9.39.4
@@ -3998,6 +4001,11 @@ packages:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
+    dev: true
+
+  /cytoscape@3.35.1:
+    resolution: {integrity: sha512-Eq7vF+RzjDVmUrfm/FpgVHHhnHKEjHLhbLlvbLfsUnDYgQHZ3WoQzMUWPz5F5OCDSBmoobMmL5xGqvrPOmzcAg==}
+    engines: {node: '>=0.10'}
     dev: true
 
   /dayjs@1.11.21:
